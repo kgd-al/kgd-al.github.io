@@ -1,8 +1,11 @@
+% Robust font with bold small caps
+\usepackage{bold-extra}
+
 % Generic commands
 \usepackage{draftcommands}
 
 % Font encodings
-\usepackage[T1]{fontenc}
+\usepackage[OT1]{fontenc}
 
 % Sets margins
 \usepackage[lmargin=1in,rmargin=1in,bmargin=1in,tmargin=.75in]{geometry}
@@ -36,14 +39,20 @@
 }
 \renewcommand{\mkbibnamegiven}[1]{\ifme{#1}}
 \renewcommand{\mkbibnamefamily}[1]{\ifme{#1}}
+\DefineBibliographyExtras{french}{% Have to re-overwrite it to get bold small caps
+  \renewcommand{\mkbibnamefamily}[1]{\ifme{\textsc{#1}}}}
 
 % Multiple language
+\usepackage{iflang}
 
 % \providecommand{\kgdlang}{french}
 \providecommand{\kgdlang}{english}
-\usepackage[french,english,main=\kgdlang]{babel}
+\IfLanguageName{french}{%
+ \usepackage[french]{babel}
+}{
+ \usepackage[british]{babel}
+}
 \usepackage{csquotes}
-\usepackage{iflang}
 
 \def\En#1{#1}
 \def\Fr#1{}

@@ -5,7 +5,7 @@ title: CV
 permalink: /cv
 ---
 
-pdf versions: [research](/download/cv.pdf) [teaching](/download/cv-teaching.pdf)
+pdf versions: [research](/download/cv.pdf) [(fr)](/download/cv-fr.pdf) [teaching](/download/cv-teaching.pdf) [(fr)](/download/cv-teaching-fr.pdf)
 
 <style>
 body {

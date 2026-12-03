@@ -49,9 +49,9 @@
 
 \newcommand{\uptodatelink}[1]{
  \ifresearchcv
-  \href{https://kgd-al.github.io/download/cv.pdf}{#1}
+  \href{https://kgd-al.github.io/download/cv\Fr{-fr}.pdf}{#1}
  \else
-  \href{https://kgd-al.github.io/download/cv-teaching.pdf}{#1}
+  \href{https://kgd-al.github.io/download/cv-teaching\Fr{-fr}.pdf}{#1}
  \fi
 }
 
@@ -60,7 +60,7 @@
  \fancyfoot[L]{\fancysize \En{Updated on} \today{}}
  \fancyfoot[C]{
   \fancysize \faRefresh{}
-  \uptodatelink{\En{Up-to date version}\Fr{Version \`a jour (Anglais)}}
+  \uptodatelink{\En{Up-to-date version}\Fr{Version \`a jour}}
  }
  \fancyfoot[R]{\fancysize \footnotesize Page \thepage\ \En{of}\Fr{sur} \pageref*{LastPage}}
 }
@@ -81,7 +81,7 @@
 }
 
 % Helper for the mail links
-\def\mailto#1{\small\href{mailto:#1}{\texttt{#1}}}
+\def\mailto#1{\footnotesize\href{mailto:#1}{\texttt{#1}}}
 
 % Pdf meta-data
 \En{\def\me{Kevin Godin-Dubois}}
@@ -125,7 +125,7 @@
 
 \gdef\sectstatus{}
 \newenvironment{sect}[2][{\\*[0pt]}]{%
- \def\title{\Large\prettyuline{\texttt{\textbf{#2}}}}%
+ \def\title{\Large\prettyuline{\texttt{#2}}}%
  \setlength{\titlewidth}{\widthof{\title}}%
  \setlength{\titleoffset}{\maxof{0pt}{\lwidth-\titlewidth*\real{0.5}}}%
 %  lwidth: \the\lwidth \\
@@ -236,7 +236,7 @@
 }
 \newcommand{\sref}[3][Software]{\textbf{#1:} \href{#2}{#3}}
 
-\def\teachings{\En{Teachings}\Fr{Enseignements}}
+\def\teachings{\En{Teaching}\Fr{Enseignements}}
 \def\internship{\En{Internship}\Fr{Stage}s}
 \def\months{\En{months}\Fr{mois}}
 

@@ -20,7 +20,7 @@ tmpfiles(){
 }
 
 pdfcompile(){
-  if ! pdflatex --interaction=batchmode "\\def\\kgdlang{$lang}\input{$1}"
+  if ! pdflatex --interaction=batchmode "\\def\\kgdlang{$2}\input{$1}"
   then
     error "Error compiling $1" >&2
     less +G $1.log
@@ -216,34 +216,38 @@ then
     fi
   done
 
-  lg=${lang:0:2}
-  echo "Compiling for '$lang' [$lg] language"
-  echo
-
-  for f in {cv,cv-teaching,publications}
+  for l in french english
   do
-    pdfcompile $f
-    biber --quiet $f 2> >(grep -v "Use of uninitialized value")
-    pdfcompile $f
-    pdfcompile $f
-
+    lshort=${l:0:2}
+    echo "Compiling for '$l' [$lshort] language"
     echo
-    o=${f}_${lg}.pdf
-    mv -v $f.pdf $o
 
-    if [ "$lg" == "en" ]
-    then
+    for f in {cv,cv-teaching,publications}
+    do
+      pdfcompile $f $l
+      biber --quiet $f 2> >(grep -v "Use of uninitialized value")
+      pdfcompile $f $l
+      pdfcompile $f $l
+
+      echo
+      o=${f}_${lshort}.pdf
+      mv -v $f.pdf $o
+
       o_=$o
       o=../download/$f.pdf
+      if [ "$lshort" == "fr" ]
+      then
+        o=$(dirname $o)/$(basename $o .pdf)-fr.pdf
+      fi
       mv -v $o_ $o
-    fi
 
-    if [ -f $o ]
-    then
-      log "Compiled file $f\n"
-    else
-      error "Failed to compile file $f\n"
-    fi
+      if [ -f $o ]
+      then
+        log "Compiled file $f\n"
+      else
+        error "Failed to compile file $f\n"
+      fi
+    done
   done
 
   bibfilesize=$(grep "entrysubtype" cv.bib | wc -l)
