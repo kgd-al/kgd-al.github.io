@@ -43,23 +43,20 @@
   \renewcommand{\mkbibnamefamily}[1]{\ifme{\textsc{#1}}}}
 
 % Multiple language
-\usepackage{iflang}
+\usepackage{ifthen}
 
 % \providecommand{\kgdlang}{french}
 \providecommand{\kgdlang}{english}
-\IfLanguageName{french}{%
+\ifthenelse{\equal{\kgdlang}{french}}{%
  \usepackage[french]{babel}
-}{
- \usepackage[british]{babel}
-}
-\usepackage{csquotes}
-
-\def\En#1{#1}
-\def\Fr#1{}
-\IfLanguageName{french}{%
  \def\En#1{}\def\Fr#1{#1}
  \usepackage[T1]{fontenc}
-}{}
+}{
+ \usepackage[british]{babel}
+ \def\En#1{#1}
+ \def\Fr#1{}
+}
+\usepackage{csquotes}
 
 % Classification CNU 27
 
