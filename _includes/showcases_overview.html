@@ -1,0 +1,46 @@
+{%- comment -%}
+  Lists the showcase pages that sit directly in a folder (default: papers), newest first.
+  Every showcase needs front matter with: title and description, and optionally image
+  (site-relative path), date, venue and short-title.
+  Optional include parameters: folder (default "papers") and heading (adds an h2 above the list).
+{%- endcomment -%}
+
+<!-- Make sure to start on a new line -->
+<div style="clear: both"></div>
+
+{%- assign folder = include.folder | default: "papers" -%}
+{%- assign showcases = site.pages | sort: "date" | reverse -%}
+
+{%- if include.heading -%}
+<h2>{{ include.heading }}</h2>
+{%- endif -%}
+
+{%- for _page in showcases -%}
+{%- assign rel_path = _page.path | remove_first: "src/" -%}
+{%- assign parts = rel_path | split: "/" -%}
+{%- if parts.size != 2 or parts[0] != folder or _page.name contains "index." -%}
+{%- continue -%}
+{%- endif -%}
+
+<h3>{{ _page.short-title | default: _page.title }}</h3>
+
+<div>
+    {%- if _page.image -%}
+    <img class="subfolder-image"
+         src="{{ _page.image | relative_url }}"
+         alt="{{ _page.title | escape }}"/>
+    {%- endif -%}
+
+    <p>
+        {{ _page.description | escape }}
+        <br />
+        {%- if _page.venue or _page.date -%}
+        <em>{{ _page.venue }}{% if _page.venue and _page.date %} · {% endif %}{% if _page.date %}{{ _page.date | date: "%B %Y" }}{% endif %}</em>
+        <br />
+        {%- endif -%}
+        <a href="{{ _page.url | relative_url }}">Read more</a>
+    </p>
+</div>
+<div style="clear: both"></div>
+
+{%- endfor -%}

@@ -1,0 +1,917 @@
+---
+layout: null
+title: "Hierarchical CPGs for Zero-Shot Multi-Task Transfer"
+full_title: "Hierarchical Central Pattern Generators for Zero-Shot Multi-Task Transfer of Evolved Morphologies and Controllers"
+description: "Evolved robots trained only to walk forward, reused as-is for many tasks, in simulation and on hardware."
+image: /papers/assets/hierarchical-cpg/system.png
+date: 2026-12-01   # arXiv 2612.14470 (December 2026): adjust to the exact date if you like
+venue: "arXiv preprint"
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title | escape }}</title>
+<meta name="description" content="{{ page.description | escape }}">
+<meta property="og:title" content="{{ page.full_title | default: page.title | escape }}">
+<meta property="og:description" content="{{ page.description | escape }}">
+<meta property="og:image" content="{{ page.image | absolute_url }}">
+<meta property="og:url" content="{{ page.url | absolute_url }}">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --bg: #ffffff; --card: #f6f8fa;
+    --accent: #0b5fff; --border: #d1d9e0; --ok: #1a7f37; --bad: #cf222e;
+    --c1: #e4572e; --c2: #d99a00; --c3: #1596a8; --c4: #7a5cd6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg: #e6edf3; --muted: #9198a1; --bg: #0d1117; --card: #161b22; --accent: #4493f8;
+            --border: #30363d; --ok: #3fb950; --bad: #f85149;
+            --c1: #ff7b54; --c2: #f2b632; --c3: #3cc4d6; --c4: #a58bff; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 2rem 1rem 3rem; }
+  header { text-align: center; margin-bottom: 1.5rem; }
+  h1 { font-size: clamp(1.4rem, 4vw, 2.2rem); line-height: 1.25; margin: 0 0 .75rem; }
+  h2 { margin-top: 3rem; border-bottom: 1px solid var(--border); padding-bottom: .3rem; }
+  .authors, .affil { margin: .25rem 0; }
+  .affil, .venue { color: var(--muted); font-size: .95rem; }
+  .links { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: 1.2rem; }
+  .links a { padding: .45rem 1rem; border: 1px solid var(--border); border-radius: 999px;
+             background: var(--card); color: var(--fg); text-decoration: none; font-size: .95rem; }
+  .links a:hover { border-color: var(--accent); color: var(--accent); }
+  a { color: var(--accent); }
+  figure { margin: 1.5rem 0; }
+  figure img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+  .results figure { max-width: 720px; margin: 1.5rem auto; }
+  .results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; align-items: start; }
+  .results-grid figure { max-width: none; margin: 0; }
+  @media (max-width: 640px) { .results-grid { grid-template-columns: 1fr; } }
+  .results-grid img { aspect-ratio: 4 / 3; object-fit: contain; }
+  figcaption, .caption { color: var(--muted); font-size: .92rem; margin-top: .4rem; }
+  .video { position: relative; aspect-ratio: 16 / 9; width: 100%; background: #000;
+           border-radius: 8px; overflow: hidden; }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1rem 0; }
+  .videos figure { margin: 0; }
+  .abstract { text-align: justify; hyphens: auto; }
+  pre { background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+        padding: 1rem; overflow-x: auto; font-size: .85rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  ul.contrib li { margin: .35rem 0; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  footer { max-width: 960px; margin: 0 auto; padding: 1rem 1rem 3rem; color: var(--muted); font-size: .82rem;
+           border-top: 1px solid var(--border); }
+  a.zoom { display: block; cursor: zoom-in; }
+  dialog.lightbox { border: 0; padding: 0; background: transparent; max-width: 96vw; max-height: 96vh; }
+  dialog.lightbox::backdrop { background: rgba(0, 0, 0, .8); }
+  dialog.lightbox img { display: block; max-width: 96vw; max-height: 92vh; background: #fff; border-radius: 6px; cursor: zoom-out; }
+  /* ---------- TL;DR ---------- */
+  .tldr { background: var(--card); border: 1px solid var(--border); border-left: 5px solid var(--accent);
+          border-radius: 10px; padding: 1.1rem 1.25rem; margin: 1.5rem 0; }
+  .tldr h2 { margin: 0 0 .4rem; border: 0; padding: 0; font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+  .tldr p { margin: 0 0 1rem; font-size: 1.08rem; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; }
+  .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .6rem .8rem; }
+  .stat b { display: block; font-size: 1.5rem; line-height: 1.15; color: var(--accent); }
+  .stat span { font-size: .85rem; color: var(--muted); line-height: 1.3; display: block; }
+
+  .sitebar { display: flex; gap: 1.2rem; align-items: center; padding: .5rem 1rem;
+             background: var(--bg); border-bottom: 1px solid var(--border); font-size: .92rem; position: sticky; top: 0; z-index: 10; }
+  .sitebar a { color: var(--muted); text-decoration: none; }
+  .sitebar a:hover { color: var(--accent); }
+  section[id] { scroll-margin-top: 3.5rem; }
+  .vtabs { top: 3.5rem; }
+
+  /* ---------- alpha/beta explainer ---------- */
+  .explainer { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+  .ex-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+  @media (max-width: 720px) { .ex-grid { grid-template-columns: 1fr; } .explainer { padding: .75rem; } }
+  .slider-row { margin: .4rem 0 1rem; }
+  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; }
+  .slider-row output { font-variant-numeric: tabular-nums; font-family: ui-monospace, Menlo, monospace; }
+  .slider-row small { color: var(--muted); display: flex; justify-content: space-between; font-size: .78rem; }
+  input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
+  .presets { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
+  .presets button, .ctrl { padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); font-size: .88rem; }
+  .presets button:hover, .ctrl:hover { border-color: var(--accent); color: var(--accent); }
+  .howto { margin: 0 0 .8rem; padding-left: 1.1rem; font-size: .93rem; }
+  .howto li { margin: .25rem 0; }
+  details.eq { margin: .2rem 0 .6rem; font-size: .88rem; }
+  details.eq summary { cursor: pointer; color: var(--accent); }
+  .formula { font-family: ui-monospace, Menlo, monospace; font-size: .78rem; background: var(--bg);
+             border: 1px solid var(--border); border-radius: 8px; padding: .6rem .8rem; line-height: 1.5;
+             white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .4rem; }
+  canvas { display: block; width: 100%; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
+  #robotCanvas { aspect-ratio: 1 / 1; }
+  .readout { font-family: ui-monospace, Menlo, monospace; font-size: .82rem; color: var(--muted); margin-top: .4rem; text-align: center; }
+  .legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .78rem; color: var(--muted); margin: .5rem 0 0; }
+  .legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .3rem; vertical-align: -.1rem; }
+
+  /* ---------- task explorer ---------- */
+  .explorer { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .vtabs { display: flex; flex-direction: column; gap: .25rem; position: sticky; top: .75rem; }
+  .vtabs .grp { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: .7rem 0 .15rem .4rem; }
+  .vtabs .grp:first-child { margin-top: 0; }
+  .vtabs button { text-align: left; padding: .45rem .7rem; border: 1px solid transparent; border-radius: 8px; background: transparent; font-size: .93rem; }
+  .vtabs button:hover { background: var(--card); }
+  .vtabs button[aria-selected=true] { background: var(--accent); color: #fff; font-weight: 600; }
+  .vtabs button.all[aria-selected=false] { border-color: var(--border); background: var(--card); }
+  @media (max-width: 720px) {
+    .explorer { grid-template-columns: 1fr; }
+    .vtabs { flex-direction: row; overflow-x: auto; position: static; padding-bottom: .4rem; -webkit-overflow-scrolling: touch; }
+    .vtabs .grp { display: none; }
+    .vtabs button { white-space: nowrap; border-color: var(--border); }
+  }
+  .task-panel { border: 1px solid var(--border); border-radius: 10px; padding: 1rem; background: var(--card); min-height: 20rem; }
+  .task-panel h3 { margin: 0 0 .2rem; font-size: 1.25rem; }
+  .task-panel .lead { color: var(--muted); margin: 0 0 1rem; }
+  .cases { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  @media (max-width: 520px) { .cases { grid-template-columns: 1fr; } }
+  .case { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .case .tag { font-weight: 700; font-size: .85rem; padding: .35rem .7rem; }
+  .case.ok .tag { color: var(--ok); border-bottom: 2px solid var(--ok); }
+  .case.bad .tag { color: var(--bad); border-bottom: 2px solid var(--bad); }
+  .media { aspect-ratio: 4 / 3; background: #111; display: flex; align-items: center; justify-content: center; }
+  .media img { width: 100%; height: 100%; object-fit: contain; display: block; border: 0; border-radius: 0; background: #111; }
+  .media .ph { color: #8b949e; font-size: .75rem; text-align: center; padding: .5rem; font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+  .case p { margin: 0; padding: .5rem .7rem .7rem; font-size: .88rem; color: var(--muted); }
+  dl.facts { margin: 1rem 0 0; display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; font-size: .9rem; }
+  dl.facts dt { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; padding-top: .15rem; }
+  dl.facts dd { margin: 0; }
+  @media (max-width: 520px) { dl.facts { grid-template-columns: 1fr; gap: 0; } dl.facts dd { margin-bottom: .5rem; } }
+  .allgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-top: .8rem; }
+  @media (max-width: 520px) { .allgrid { gap: .45rem; } .tile .t { font-size: .78rem; padding: .3rem .4rem .4rem; } .tile .t small { display: none; } }
+  .tile { text-align: left; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); overflow: hidden; }
+  .tile:hover { border-color: var(--accent); }
+  .tile .t { padding: .35rem .6rem .5rem; font-size: .88rem; font-weight: 600; }
+  .tile .t small { display: block; font-weight: 400; color: var(--muted); font-size: .76rem; line-height: 1.3; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 0; }
+  .chip { font-size: .8rem; padding: .2rem .6rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--muted); }
+  .chip b { color: var(--fg); }
+
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<nav class="sitebar" aria-label="Site">
+  <a href="{{ '/' | relative_url }}">← {{ site.title }}</a>
+  <a href="{{ '/research/' | relative_url }}">Research</a>
+</nav>
+<main>
+
+<header>
+  <h1>Hierarchical Central Pattern Generators for Zero-Shot Multi-Task Transfer of Evolved Morphologies and Controllers</h1>
+  <p class="authors">
+    Kevin Godin-Dubois<sup>1</sup>,
+    Anna V. Kononova<sup>2</sup>,
+    Anil Yaman<sup>1</sup>
+  </p>
+  <p class="affil"><sup>1</sup>Vrije Universiteit Amsterdam &nbsp; <sup>2</sup>Leiden University</p>
+  <p class="venue">Preprint, 2026</p>
+  <nav class="links">
+    <a href="https://arxiv.org/abs/2612.14470">arXiv</a>
+    <a href="https://github.com/kgd-al/apets-ariel">Code</a>
+    <a href="https://youtu.be/Ms0vFOrgaI0">Summary video</a>
+    <a href="https://youtube.com/playlist?list=PLFecmHR3OWJk">Hardware videos</a>
+    <a href="#alphabeta">Try αβ-CPG</a>
+    <a href="#tasks">Task explorer</a>
+  </nav>
+</header>
+
+<section class="tldr" aria-labelledby="tldr-title">
+  <h2 id="tldr-title">TL;DR</h2>
+  <p>
+    Evolve robots to walk forward, <em>and nothing else</em>. Then add a two-knob interface, rotation&nbsp;(α) and speed&nbsp;(β), and the same
+    bodies and controllers perform path following, fetching, obstacle avoidance, carrying and parking, with no retraining, in simulation and on real hardware.
+  </p>
+  <div class="stats">
+    <div class="stat"><b>1 → 9</b><span>one forward-locomotion objective, nine benchmark tasks, zero-shot</span></div>
+    <div class="stat"><b>9 / 10</b><span>evolutionary replicates complete most tasks</span></div>
+    <div class="stat"><b>Symmetry</b><span>morphological symmetry is necessary; forward-only training is sufficient</span></div>
+    <div class="stat"><b>2 robots</b><span>real-world validation: modular spider and Unitree Go1, human- and camera-driven</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="video">
+    <iframe src="https://www.youtube-nocookie.com/embed/Ms0vFOrgaI0"
+            title="Summary video"
+            loading="lazy"
+            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen></iframe>
+  </div>
+</section>
+
+<section>
+  <h2>Abstract</h2>
+  <p class="abstract">
+    The co-design of morphologies and controllers is a computationally costly problem which, in Evolutionary Robotics,
+    usually leads to single-task optimisation, typically forward locomotion, with little possibility of generalisation.
+    In this work, we build a general-purpose architecture, based on Central Pattern Generators (CPG), enabling robots with
+    <em>symmetrical</em> morphology to complete a collection of more complex tasks, ranging from following paths to carrying objects.
+    Our three-layer architecture uses a low-level CPG for direct actuation, modulated by an αβ-CPG that receives rotational and
+    velocity commands from a high-level policy (task-specific, robot-agnostic).
+    This zero-shot transfer capacity is tested on different combinations of morphological and behavioural features, for
+    <em>evolved</em> morphologies, as well as two prominent morphologies from the literature (Gymnasium ant and Unitree Go1).
+    Results demonstrate the robustness of the approach and its applicability to a wide range of robots with stable posture and
+    bilateral symmetry.
+    Furthermore, by relying on an open-loop controller, this approach may help mitigate the reality gap caused by low-accuracy
+    actuators, thereby facilitating the transfer of evolved controllers to the real world.
+    By combining an αβ-CPG and a simple camera pipeline, a modular robot was able to engage in an interactive ball-passing game
+    with a human participant, a first in real-world Evolutionary Robotics.
+  </p>
+</section>
+
+<section>
+  <h2>Approach</h2>
+  <figure>
+    <a class="zoom" href="assets/hierarchical-cpg/system.png" title="Click to enlarge">
+      <img src="assets/hierarchical-cpg/system.png" alt="Overview of the evolutionary training and subsequent deployment" loading="lazy">
+    </a>
+    <figcaption>
+      Morphologies and CPG controllers are co-evolved on a simple forward-locomotion task. Afterwards they are reused
+      <em>as-is</em>: a generic αβ-CPG interface and a task-specific, morphology-agnostic policy provide only two numbers,
+      rotation (α) and speed (β).
+    </figcaption>
+  </figure>
+  <ul class="contrib">
+    <li>A CPG-based hierarchical architecture: low-level controller, high-level policy, and a two-parameter interface layer.</li>
+    <li>Evolved morphologies perform a range of tasks solely by leveraging their capacity to move forward.</li>
+    <li>Morphological symmetry is necessary, and forward-locomotion training is sufficient, for reliable transfer.</li>
+    <li>Validated on two hardware platforms, with manual and automated control.</li>
+  </ul>
+</section>
+
+<!-- ======================= α/β EXPLAINER ======================= -->
+<section id="alphabeta">
+  <h2>Play with the αβ-CPG</h2>
+  <p>
+    One gait, evolved only for walking forward, steered by two numbers. Drag the sliders and watch the spider's legs, their
+    targets, and its motion from above.
+  </p>
+  <div class="explainer">
+    <div class="ex-grid">
+      <div>
+        <div class="slider-row">
+          <label for="alpha">α (rotation) <output id="alphaOut">0.00</output></label>
+          <input type="range" id="alpha" min="-1" max="1" step="0.01" value="0">
+          <small><span>← left</span><span>straight</span><span>right →</span></small>
+        </div>
+        <div class="slider-row">
+          <label for="beta">β (speed) <output id="betaOut">1.00</output></label>
+          <input type="range" id="beta" min="-1" max="1" step="0.01" value="1">
+          <small><span>← reverse</span><span>stop</span><span>forward →</span></small>
+        </div>
+        <div class="presets" role="group" aria-label="Presets">
+          <button type="button" data-a="0" data-b="1">Forward</button>
+          <button type="button" data-a="0.6" data-b="1">Gentle right</button>
+          <button type="button" data-a="-1" data-b="1">Pivot left</button>
+          <button type="button" data-a="0" data-b="-1">Reverse</button>
+          <button type="button" data-a="0.5" data-b="-0.7">Reverse + turn</button>
+          <button type="button" data-a="0" data-b="0">Stop</button>
+          <button type="button" class="ctrl" id="pauseBtn" aria-pressed="false">⏸ Pause</button>
+        </div>
+        <ul class="howto">
+          <li><b>α</b> mutes the hinges on one side, so the spider turns toward that side.</li>
+          <li><b>β</b> is the volume of every hinge; below zero the swing hinges flip and the same gait walks backwards.</li>
+        </ul>
+        <details class="eq">
+          <summary>Show the equations</summary>
+          <div class="formula">muted side: hinges scaled by (1 − |α|)
+output = gait × side scale × |β|
+β &lt; 0 also flips the vertical (swing) hinges,
+which reverses the walk</div>
+        </details>
+        <p class="legend" aria-hidden="true">
+          <span><i style="background:var(--c1)"></i>front swing (vertical hinge)</span>
+          <span><i style="background:var(--c2)"></i>front lift (horizontal hinge)</span>
+          <span><i style="background:var(--c3)"></i>back swing (vertical hinge)</span>
+          <span><i style="background:var(--c4)"></i>back lift (horizontal hinge)</span>
+        </p>
+      </div>
+      <div>
+        <canvas id="robotCanvas" aria-label="Top-down view of the robot. The arrow shows speed; the arc shows rotation."></canvas>
+        <div class="readout" id="readout">&nbsp;</div>
+      </div>
+    </div>
+    <h3 style="margin:1rem 0 .3rem;font-size:1rem">Hinge targets <span style="font-weight:400;color:var(--muted);font-size:.82rem">(solid: left legs, dashed: right legs)</span></h3>
+    <canvas id="curveCanvas" aria-label="Four hinge target curves over the last four seconds, left and right legs overlaid"></canvas>
+    <p class="caption">
+      Illustrative: the canonical spider (square core on its diagonal; each leg is a vertical hinge ● → brick → horizontal hinge ○ → brick)
+      with a generic gait, not an evolved controller. Solid feet are on the ground, hollow feet are in the air. The body only moves as far as
+      the planted feet push it, so legs that are muted or off the ground contribute nothing.
+      The paper's robots are behaviourally symmetric, so left and right legs share one signal per hinge and only four lanes are drawn.
+      Convention here: α &gt; 0 mutes the right side (turn right, clockwise seen from above).
+    </p>
+  </div>
+</section>
+
+<!-- ======================= TASK EXPLORER ======================= -->
+<section id="tasks">
+  <h2>Task explorer</h2>
+  <p>
+    Nine tasks, none of which were part of the evolutionary objective. Start from the overview, or pick a task to see how it is scored
+    and what success and failure look like.
+  </p>
+  <div class="explorer">
+    <div class="vtabs" role="tablist" aria-orientation="vertical" aria-label="Benchmark tasks" id="taskTabs"></div>
+    <div class="task-panel" id="taskPanel" role="tabpanel" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="results">
+  <h2>Results</h2>
+   <div class="results-grid">
+  <figure>
+    <a class="zoom" href="assets/hierarchical-cpg/results-zero-shot.png" title="Click to enlarge">
+      <img src="assets/hierarchical-cpg/results-zero-shot.png" alt="Zero-shot transfer performance of evolved robots" loading="lazy">
+    </a>
+    <figcaption>
+      Zero-shot performance of evolved robots. Nine out of ten replicates succeed in most tasks; parking and, to an extent,
+      carrying are harder since they do not rely solely on forward locomotion.
+    </figcaption>
+  </figure>
+  <figure>
+    <a class="zoom" href="assets/hierarchical-cpg/results-symmetry.png" title="Click to enlarge">
+      <img src="assets/hierarchical-cpg/results-symmetry.png" alt="Symmetry ablation" loading="lazy">
+    </a>
+    <figcaption>Symmetry ablation. Morphological symmetry is critical for controllability; behavioural symmetry matters much less.</figcaption>
+  </figure>
+  <figure>
+    <a class="zoom" href="assets/hierarchical-cpg/results-training.png" title="Click to enlarge">
+      <img src="assets/hierarchical-cpg/results-training.png" alt="Impact of training type" loading="lazy">
+    </a>
+    <figcaption>Training type. Forward-locomotion training performs at least as well as direction- or compliance-based training, at a fraction of the computational cost.</figcaption>
+  </figure>
+  <figure>
+    <a class="zoom" href="assets/hierarchical-cpg/results-fixed.png" title="Click to enlarge">
+      <img src="assets/hierarchical-cpg/results-fixed.png" alt="Fixed morphologies" loading="lazy">
+    </a>
+    <figcaption>Fixed morphologies (Ariel ant and spider, Gymnasium ant, Unitree Go1) with only the CPG optimised.</figcaption>
+  </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Hardware validation</h2>
+  <p>
+    The same architecture was deployed on a 3D-printed modular spider (Raspberry Pi 4) and on a Unitree Go1,
+    under human control with a gamepad, and autonomously with a simple camera pipeline that tracks an orange ball
+    (fewer than 200 lines of code).
+  </p>
+  <!-- Optional: embed individual hardware videos here. Duplicate this block per clip. -->
+
+  <div class="videos">
+    <figure>
+      <div class="video">
+        <iframe src="https://www.youtube-nocookie.com/embed/a23HnUbA70c" title="Spider, figure-of-8"
+                loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+      </div>
+      <figcaption>Spider, figure-of-8 (gamepad)</figcaption>
+    </figure>
+    <figure>
+      <div class="video">
+        <iframe src="https://www.youtube-nocookie.com/embed/mxpKvMSXzz4" title="Spider, football"
+                loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+      </div>
+      <figcaption>Spider, football (autonomous)</figcaption>
+    </figure>
+    <figure>
+      <div class="video">
+        <iframe src="https://www.youtube-nocookie.com/embed/nT-IkLksYAQ" title="Unitree Go1, figure-of-8"
+                loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen></iframe>
+      </div>
+      <figcaption>Unitree Go1, figure-of-8 (gamepad)</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>BibTeX</h2>
+  <pre><code>@misc{godindubois2026hierarchical,
+  title         = {Hierarchical Central Pattern Generators for Zero-Shot Multi-Task Transfer of Evolved Morphologies and Controllers},
+  author        = {Godin-Dubois, Kevin and Kononova, Anna V. and Yaman, Anil},
+  year          = {2026},
+  eprint        = {2612.14470},
+  archivePrefix = {arXiv}
+}</code></pre>
+</section>
+
+</main>
+
+<footer>
+  This page, including its layout and the interactive αβ-CPG and task-explorer widgets, was drafted with Claude Sonnet 5.5
+  (Anthropic) in December 2026. Text, figures and results are taken from the paper (arXiv:2612.14470); the arXiv version is authoritative.
+  The αβ-CPG demo uses an illustrative four-motor robot and a generic gait, not the evolved controllers.
+</footer>
+
+<script>
+/* In-page links: scroll instead of navigating, so they also work when the page is
+   shown inside a preview frame or served from another origin. */
+(function () {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener("click", e => {
+      const el = document.getElementById(a.getAttribute("href").slice(1));
+      if (!el) return;
+      e.preventDefault();
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
+  });
+})();
+
+/* =====================================================================
+   Task explorer
+   Media convention: assets/hierarchical-cpg/tasks/<id>-success.gif and <id>-failure.gif
+   (missing files show a placeholder with the expected path)
+   ===================================================================== */
+(function () {
+  const PATH = {
+    score: "100·(1 − t/T): the share of the 10-minute budget left once every checkpoint is reached",
+    failure: "A checkpoint is never reached (score −∞)",
+    policy: "α from the angle to the next checkpoint (normalised by 31.1°); switch within 10 cm",
+    stat: "Typically needs only ~20% of the time budget (all path tasks combined)"
+  };
+  const TASKS = [
+    { id: "shuttlerun", group: "Path following", label: "Shuttle run",
+      desc: "Follow a straight out-and-back path through successive checkpoints.", ...PATH,
+      okNote: "Reaches every checkpoint, turning around cleanly.",
+      badNote: "A checkpoint is never reached within the time limit." },
+    { id: "circle-ccw", group: "Path following", label: "Circle ↺",
+      desc: "Follow a circular path counter-clockwise.", ...PATH,
+      okNote: "Holds a steady left turn through all checkpoints.",
+      badNote: "A checkpoint is never reached within the time limit." },
+    { id: "circle-cw", group: "Path following", label: "Circle ↻",
+      desc: "Follow a circular path clockwise.", ...PATH,
+      okNote: "Holds a steady right turn through all checkpoints.",
+      badNote: "A checkpoint is never reached within the time limit." },
+    { id: "figure8-ccw", group: "Path following", label: "Figure-8 ↺",
+      desc: "Figure-of-8 path, starting counter-clockwise. Needs rotation in both directions.", ...PATH,
+      okNote: "Alternates left and right muting to trace the 8.",
+      badNote: "A checkpoint is never reached within the time limit." },
+    { id: "figure8-cw", group: "Path following", label: "Figure-8 ↻",
+      desc: "Figure-of-8 path, starting clockwise.", ...PATH,
+      okNote: "Alternates right and left muting to trace the 8.",
+      badNote: "A checkpoint is never reached within the time limit." },
+    { id: "fetch", group: "Object tasks", label: "Fetch",
+      desc: "Collect randomly placed spheres one after another and bring each to the drop zone.",
+      score: "Ratio of transported balls, weighted by distance; 5 shuffled repetitions",
+      failure: "The first ball is never transported",
+      policy: "State machine: track the current ball, then the drop point",
+      stat: "Most items are delivered (80–100%) in most replicates",
+      okNote: "Balls are picked up and delivered in sequence.",
+      badNote: "The first ball is never brought to the drop point." },
+    { id: "obstacles", group: "Object tasks", label: "Obstacles",
+      desc: "Cross an area twice the size of the other tasks while avoiding large walls.",
+      score: "Remaining time, as for path following",
+      failure: "The distant goal is not reached (score −∞)",
+      policy: "State machine balancing long-term target tracking and short-term wall avoidance",
+      stat: "Typically needs ~30% of the time budget",
+      okNote: "Skirts the walls and reaches the far target.",
+      badNote: "The goal is not reached before time runs out." },
+    { id: "carrying", group: "Object tasks", label: "Carrying",
+      desc: "Carry a box from one side of the area to the other. Tests gait stability rather than speed.",
+      score: "Distance the box was carried, normalised and clipped to [0, 100]",
+      failure: "No explicit failure; below 50% counts as a failure in the summary",
+      policy: "β shrinks as the box tilts away from the robot's up vector",
+      stat: "Fewer than half the replicates (4 of 10) carry the box all the way",
+      okNote: "Slows down when the box starts to tilt and delivers it.",
+      badNote: "A speed-focused evolved gait drops the box early." },
+    { id: "parking", group: "Object tasks", label: "Parking",
+      desc: "Drive to an intermediate point, then reverse into one of eight slots, facing inward.",
+      score: "Match with the target orientation",
+      failure: "The parking spot is not reached",
+      policy: "Track an intermediate point, then switch β from +1 to −1",
+      stat: "About half the replicates reach the spot; most of those miss the orientation",
+      okNote: "Reaches the midpoint, then reverses into the slot.",
+      badNote: "Moves forward instead of reversing, or fails to move at all." }
+  ];
+  const ENTRIES = [{ id: "all", label: "All tasks", group: "Overview" }, ...TASKS];
+
+  const tabs = document.getElementById("taskTabs");
+  const panel = document.getElementById("taskPanel");
+  let current = 0, lastGroup = null;
+
+  ENTRIES.forEach((t, i) => {
+    if (t.group !== lastGroup) {
+      const g = document.createElement("div");
+      g.className = "grp"; g.textContent = t.group; g.setAttribute("aria-hidden", "true");
+      tabs.appendChild(g); lastGroup = t.group;
+    }
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role", "tab"); b.id = "tab-" + t.id;
+    if (t.id === "all") b.className = "all";
+    b.textContent = t.label;
+    b.addEventListener("click", () => select(i, false));
+    tabs.appendChild(b);
+  });
+  const buttons = [...tabs.querySelectorAll("button")];
+
+  tabs.addEventListener("keydown", e => {
+    const next = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!next) return;
+    e.preventDefault();
+    select((current + next + ENTRIES.length) % ENTRIES.length, true);
+  });
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function media(src, alt, phText) {
+    const box = el("div", "media");
+    const img = document.createElement("img");
+    img.loading = "lazy"; img.alt = alt; img.src = src;
+    img.addEventListener("error", () => {
+      box.textContent = "";
+      box.appendChild(el("div", "ph", phText || src));
+    });
+    box.appendChild(img);
+    return box;
+  }
+
+  function caseCard(kind, t) {
+    const ok = kind === "ok";
+    const d = el("div", "case " + kind);
+    d.appendChild(el("div", "tag", ok ? "✓ Success" : "✗ Failure"));
+    d.appendChild(media(`assets/hierarchical-cpg/tasks/${t.id}-${ok ? "success" : "failure"}.gif`,
+                        `${t.label}: ${ok ? "success" : "failure"} example`));
+    d.appendChild(el("p", null, ok ? t.okNote : t.badNote));
+    return d;
+  }
+
+  function renderAll() {
+    panel.appendChild(el("h3", null, "All nine tasks"));
+    panel.appendChild(el("p", "lead", "None of them was part of the evolutionary objective. The figure from the paper shows every task layout; select a task below, or in the list, for success and failure examples."));
+
+    const fig = el("figure");
+    fig.style.marginTop = "0";
+    const img = document.createElement("img");
+    img.src = "assets/hierarchical-cpg/tasks.png"; img.alt = "The nine zero-shot benchmark tasks, with legend"; img.loading = "lazy";
+    img.addEventListener("error", () => {
+      const box = el("div", "media"); box.style.aspectRatio = "16 / 6";
+      box.appendChild(el("div", "ph", "assets/hierarchical-cpg/tasks.png"));
+      img.replaceWith(box);
+    });
+    fig.appendChild(img);
+    fig.appendChild(el("figcaption", null, "Task layouts from the paper. Path following: (a–e), fetch (f), obstacles (g), carrying (h), parking (i)."));
+    panel.appendChild(fig);
+
+    panel.appendChild(el("p", "caption", "Open a task:"));
+    const grid = el("div", "allgrid");
+    TASKS.forEach(t => {
+      const i = ENTRIES.indexOf(t);
+      const b = el("button", "tile");
+      b.type = "button";
+      b.appendChild(media(`assets/hierarchical-cpg/tasks/${t.id}-success.gif`, t.label, t.label));
+      const lab = el("div", "t", t.label);
+      lab.appendChild(el("small", null, t.group));
+      b.appendChild(lab);
+      b.addEventListener("click", () => select(i, true));
+      grid.appendChild(b);
+    });
+    panel.appendChild(grid);
+
+    panel.appendChild(el("p", "caption", "Across 10 evolutionary replicates:"));
+    const chips = el("div", "chips");
+    [["Path following", "~20% of time budget"], ["Obstacles", "~30% of time budget"], ["Fetch", "80–100% of items"],
+     ["Carrying", "4 of 10 carry all the way"], ["Parking", "about half reach the spot"]]
+      .forEach(([k, v]) => {
+        const c = el("span", "chip");
+        c.append(el("b", null, k + ": "), document.createTextNode(v));
+        chips.appendChild(c);
+      });
+    panel.appendChild(chips);
+  }
+
+  function renderTask(t) {
+    panel.appendChild(el("h3", null, t.label));
+    panel.appendChild(el("p", "lead", t.desc));
+    const cases = el("div", "cases");
+    cases.append(caseCard("ok", t), caseCard("bad", t));
+    panel.appendChild(cases);
+    const dl = el("dl", "facts");
+    [["Score", t.score], ["Failure", t.failure], ["Policy", t.policy], ["Replicates", t.stat]].forEach(([k, v]) => {
+      dl.appendChild(el("dt", null, k));
+      dl.appendChild(el("dd", null, v));
+    });
+    panel.appendChild(dl);
+  }
+
+  function select(i, focus) {
+    current = i;
+    const t = ENTRIES[i];
+    buttons.forEach((b, j) => {
+      b.setAttribute("aria-selected", j === i ? "true" : "false");
+      b.tabIndex = j === i ? 0 : -1;
+    });
+    if (focus) buttons[i].focus();
+    panel.setAttribute("aria-labelledby", "tab-" + t.id);
+    panel.textContent = "";
+    if (t.id === "all") renderAll(); else renderTask(t);
+  }
+  select(0, false);
+})();
+
+/* =====================================================================
+   αβ-CPG explainer
+   ===================================================================== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const alphaEl = $("alpha"), betaEl = $("beta");
+  const robotC = $("robotCanvas"), curveC = $("curveCanvas");
+  const rctx = robotC.getContext("2d"), cctx = curveC.getContext("2d");
+
+  // Canonical spider: square core on its diagonal; each leg = vertical hinge (swing) -> brick -> horizontal hinge (lift) -> brick.
+  // side: +1 = right, -1 = left (convention: alpha > 0 mutes the right side). Behavioural symmetry: left and right legs share the
+  // same raw signal per hinge; front and back pairs are half a cycle apart.
+  const LEGS = [
+    { side: -1, front: true,  base: -45 },  { side: +1, front: true,  base: 45 },
+    { side: -1, front: false, base: -135 }, { side: +1, front: false, base: 135 }
+  ];
+  const LANES = [   // one per hinge of a left leg; the right leg mirrors it
+    { name: "F swing", front: true,  lift: false, css: "--c1" },
+    { name: "F lift",  front: true,  lift: true,  css: "--c2" },
+    { name: "B swing", front: false, lift: false, css: "--c3" },
+    { name: "B lift",  front: false, lift: true,  css: "--c4" }
+  ];
+  const FREQ = 0.7;          // Hz, illustrative
+  const WINDOW = 4;          // seconds of history
+  const SWING = 0.5;         // swing amplitude of the vertical hinges (rad)
+  const CORE = 28, L1 = 28, L2 = 30;   // core half-diagonal and brick lengths (design px)
+  const V_REF = 54;          // px/s: measured mean forward speed at alpha=0, beta=1 (display scale for "full speed")
+  const W_REF = 0.4;         // rad/s: measured mean rotation at |alpha|=1, beta=1 (display scale for "full rotation")
+  const W_ARC = 100 * Math.PI / 180;
+  let CH = 190;              // curve canvas height (CSS px)
+
+  const S = { a: 0, b: 1, paused: false, t: 0, ph: 0, x: 0, y: 0, phi: 0, v: 0, w: 0, vs: 0, ws: 0,
+              hist: [], legs: [], feet: [] };
+
+  const sideFactor = (side, a, b) => (a * side * Math.sign(b) > 0) ? (1 - Math.abs(a)) : 1;
+
+  // swing hinge: sin, lift hinge: cos (quarter cycle apart); back pair half a cycle behind the front pair
+  const rawSig = (front, lift, ph) => { const p = front ? ph : ph + Math.PI; return lift ? Math.cos(p) : Math.sin(p); };
+  // paper: c_hat = c * s_l * s_v * |beta|, with s_v = -1 for vertical hinges when beta < 0
+  const modSig = (l, side, a, b) =>
+    rawSig(l.front, l.lift, S.ph) * sideFactor(side, a, b) * ((!l.lift && b < 0) ? -1 : 1) * Math.abs(b);
+
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    CH = window.innerWidth < 560 ? 150 : 190;
+    const rw = robotC.clientWidth, cw = curveC.clientWidth;
+    robotC.style.height = rw + "px";
+    curveC.style.height = CH + "px";
+    [[robotC, rw, rw], [curveC, cw, CH]].forEach(([c, w, h]) => {
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+  window.addEventListener("resize", resize);
+
+  // Leg geometry in body coordinates (canvas convention: x right, y down, forward = -y)
+  function legGeom(leg, cv, ch) {
+    const px = leg.side * CORE / 2, py = (leg.front ? -1 : 1) * CORE / 2;   // vertical hinge, on the core's face
+    const psi = leg.base * Math.PI / 180 - leg.side * SWING * cv;          // heading, clockwise from forward
+    const ux = Math.sin(psi), uy = -Math.cos(psi);
+    const kx = px + L1 * ux, ky = py + L1 * uy;                            // horizontal hinge
+    const lam = 0.8 * ch, c = Math.cos(lam);                               // lift angle (positive = raised)
+    return { px, py, kx, ky, ux, uy, h: Math.sin(lam), fx: kx + L2 * c * ux, fy: ky + L2 * c * uy };
+  }
+
+  function step(dt) {
+    const { a, b } = S;
+    S.t += dt;
+    S.ph += 2 * Math.PI * FREQ * dt;
+    const L = LANES.map(l => modSig(l, -1, a, b));
+    const R = LANES.map(l => modSig(l, +1, a, b));
+
+    // 1. foot positions and velocities in the body frame (x right, y forward)
+    const feet = LEGS.map((leg, i) => {
+      const sig = leg.side < 0 ? L : R, k = leg.front ? 0 : 2;
+      const geom = legGeom(leg, sig[k], sig[k + 1]);
+      const ch = sig[k + 1];
+      const g = Math.max(0, Math.min(1, (0.15 - ch) / 0.3));               // ground contact: 1 = planted, 0 = in the air
+      const r = { x: geom.fx, y: -geom.fy };
+      const prev = S.feet[i];
+      const u = prev && dt > 0.001 ? { x: (r.x - prev.r.x) / dt, y: (r.y - prev.r.y) / dt } : { x: 0, y: 0 };
+      return { leg, k, geom, g, r, u, down: ch < 0, amp: sideFactor(leg.side, a, b) * Math.abs(b) };
+    });
+
+    // 2. body motion = rigid-body fit to the planted feet (they do not slide on the ground):
+    //    u_i = -(v + w J r_i) for planted feet, J(x, y) = (-y, x), weighted by contact
+    let G = 0, rx = 0, ry = 0, ux = 0, uy = 0;
+    feet.forEach(f => { G += f.g; rx += f.g * f.r.x; ry += f.g * f.r.y; ux += f.g * f.u.x; uy += f.g * f.u.y; });
+    let vx = 0, vy = 0, om = 0;                                            // om: counter-clockwise rate
+    if (G > 1e-3) {
+      rx /= G; ry /= G; ux /= G; uy /= G;
+      let num = 0, den = 400;                                              // regulariser (px^2) for the degenerate cases
+      feet.forEach(f => {
+        const dx = f.r.x - rx, dy = f.r.y - ry, du = f.u.x - ux, dv = f.u.y - uy;
+        num += f.g * (-du * dy + dv * dx);
+        den += f.g * (dx * dx + dy * dy);
+      });
+      om = -num / den;
+      vx = -ux + om * ry;
+      vy = -uy - om * rx;
+      const support = Math.min(1, G);                                      // hardly any ground contact -> hardly any push
+      vx *= support; vy *= support; om *= support;
+    }
+    S.w = -om;                                                             // clockwise-positive (screen)
+    S.v = vy;                                                              // forward speed
+    S.phi += S.w * dt;
+    S.x += (vx * Math.cos(S.phi) + vy * Math.sin(S.phi)) * dt;             // body (right, forward) -> screen world
+    S.y += (vx * Math.sin(S.phi) - vy * Math.cos(S.phi)) * dt;
+    const ke = 1 - Math.exp(-dt / 0.5);                                    // smoothed values for arrow, arc and readout
+    S.vs += (S.v - S.vs) * ke; S.ws += (S.w - S.ws) * ke;
+
+    S.feet = feet.map(f => ({ r: f.r, down: f.down }));
+    S.legs = feet;
+
+    S.hist.push({ t: S.t, L, R });
+    while (S.hist.length && S.hist[0].t < S.t - WINDOW) S.hist.shift();
+  }
+
+  /* ---------- top-down view ---------- */
+  function arrow(ctx, x0, y0, x1, y1, color, width) {
+    const ang = Math.atan2(y1 - y0, x1 - x0), h = 10;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - h * Math.cos(ang - 0.45), y1 - h * Math.sin(ang - 0.45));
+    ctx.lineTo(x1 - h * Math.cos(ang + 0.45), y1 - h * Math.sin(ang + 0.45));
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawLeg(ctx, f, colV, colH, fg, bg) {
+    const { px, py, kx, ky, ux, uy, fx, fy, h } = f.geom;
+    ctx.lineCap = "round";
+    ctx.globalAlpha = .2; ctx.fillStyle = fg;                 // ground reference: where the foot lands when flat
+    ctx.beginPath(); ctx.arc(kx + L2 * ux, ky + L2 * uy, 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.lineWidth = 6; ctx.strokeStyle = colV;                // first brick (moved by the vertical hinge)
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(kx, ky); ctx.stroke();
+    ctx.strokeStyle = colH;                                   // second brick (moved by the horizontal hinge)
+    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+    ctx.fillStyle = fg;                                       // vertical hinge: filled
+    ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = bg; ctx.strokeStyle = fg; ctx.lineWidth = 2;   // horizontal hinge: ring
+    ctx.beginPath(); ctx.arc(kx, ky, 3.8, 0, 7); ctx.fill(); ctx.stroke();
+    const r = 4.8 + 3.2 * h;                                  // foot: planted = solid, in the air = hollow and larger
+    ctx.beginPath(); ctx.arc(fx, fy, r, 0, 7);
+    if (f.g > 0.5) { ctx.fillStyle = colH; ctx.strokeStyle = fg; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke(); }
+    else { ctx.fillStyle = bg; ctx.strokeStyle = colH; ctx.lineWidth = 2.5; ctx.fill(); ctx.stroke(); }
+  }
+
+  function drawRobot() {
+    const W = robotC.clientWidth, H = robotC.clientWidth, cx = W / 2, cy = H / 2;
+    const s = W / 360;                          // design size 360
+    const ctx = rctx, fg = css("--fg"), muted = css("--muted"), border = css("--border");
+    ctx.clearRect(0, 0, W, H);
+
+    // ground dots (the camera follows the robot, so the ground slides past it)
+    const G = 40 * s; ctx.fillStyle = border;
+    const ox = ((-S.x * s) % G + G) % G, oy = ((-S.y * s) % G + G) % G;
+    for (let gx = ox - G; gx < W + G; gx += G)
+      for (let gy = oy - G; gy < H + G; gy += G) {
+        ctx.beginPath(); ctx.arc(gx, gy, 1.8 * s, 0, 7); ctx.fill();
+      }
+
+    // robot
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(S.phi); ctx.scale(s, s);
+    const D = CORE;                              // core: a square on its diagonal
+    ctx.fillStyle = css("--card"); ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(0, -D); ctx.lineTo(D, 0); ctx.lineTo(0, D); ctx.lineTo(-D, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    S.legs.forEach(f => drawLeg(ctx, f, css(LANES[f.k].css), css(LANES[f.k + 1].css), fg, css("--card")));
+    ctx.fillStyle = fg;                          // front marker
+    ctx.beginPath(); ctx.moveTo(0, -D + 5); ctx.lineTo(-6, -D + 15); ctx.lineTo(6, -D + 15); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // speed arrow (along the robot's heading; flips for reverse), from the smoothed speed
+    const vn = Math.max(-1.2, Math.min(1.2, S.vs / V_REF));
+    if (Math.abs(vn) > 0.05) {
+      const L = 70 * s * Math.abs(vn) + 8 * s, d = Math.sign(vn);
+      const dx = Math.sin(S.phi) * d, dy = -Math.cos(S.phi) * d;
+      const start = 92 * s;
+      arrow(ctx, cx + dx * start, cy + dy * start, cx + dx * (start + L), cy + dy * (start + L),
+            d > 0 ? css("--ok") : css("--bad"), 4 * s);
+    }
+    // rotation arc (screen frame), sweep proportional to the smoothed angular speed
+    const wn = Math.max(-1, Math.min(1, S.ws / W_REF));
+    if (Math.abs(wn) > 0.05) {
+      const r = 150 * s, a0 = -Math.PI / 2, sweep = wn * W_ARC;
+      ctx.strokeStyle = css("--accent"); ctx.lineWidth = 4 * s; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(cx, cy, r, a0, a0 + sweep, sweep < 0); ctx.stroke();
+      const ea = a0 + sweep, ex = cx + r * Math.cos(ea), ey = cy + r * Math.sin(ea);
+      const tang = ea + (sweep > 0 ? Math.PI / 2 : -Math.PI / 2);
+      arrow(ctx, ex - Math.cos(tang) * 2, ey - Math.sin(tang) * 2, ex + Math.cos(tang) * 2, ey + Math.sin(tang) * 2, css("--accent"), 4 * s);
+    }
+    ctx.fillStyle = muted; ctx.font = `${Math.max(10, 11 * s)}px system-ui, sans-serif`; ctx.textAlign = "left";
+    ctx.fillText("arrow: speed · arc: rotation", 8, H - 8);
+
+    const turn = Math.abs(wn) < 0.05 ? "straight" : (wn > 0 ? "turning right ↻" : "turning left ↺");
+    const mv = Math.abs(vn) < 0.05 ? "stopped" : (vn > 0 ? "forward" : "reverse");
+    $("readout").textContent = `speed ${vn.toFixed(2)} (${mv}) · ${turn}`;
+  }
+
+  /* ---------- motor target curves ---------- */
+  function drawCurves() {
+    const W = curveC.clientWidth, H = CH, ctx = cctx;
+    const muted = css("--muted"), border = css("--border");
+    ctx.clearRect(0, 0, W, H);
+    const lane = H / 4, padL = W < 420 ? 50 : 62;
+    ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "middle";
+    LANES.forEach((m, i) => {
+      const y0 = i * lane + lane / 2, amp = lane * 0.4;
+      ctx.strokeStyle = border; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(W, y0); ctx.stroke();
+      ctx.fillStyle = css(m.css); ctx.textAlign = "left";
+      ctx.fillText(m.name, 6, y0);
+      const draw = (key, dash, lw) => {
+        ctx.strokeStyle = css(m.css); ctx.lineWidth = lw; ctx.setLineDash(dash);
+        ctx.beginPath();
+        S.hist.forEach((p, k) => {
+          const x = padL + (W - padL) * (1 - (S.t - p.t) / WINDOW);
+          const y = y0 - p[key][i] * amp;
+          k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        });
+        ctx.stroke(); ctx.setLineDash([]);
+      };
+      draw("L", [], 2.8);        // left legs: solid
+      draw("R", [5, 4], 1.6);    // right legs: dashed, drawn on top (only visible where they differ)
+    });
+    ctx.strokeStyle = border; ctx.beginPath(); ctx.moveTo(W - 1, 0); ctx.lineTo(W - 1, H); ctx.stroke();
+    ctx.fillStyle = muted; ctx.textAlign = "right"; ctx.textBaseline = "top";
+    ctx.fillText("now →", W - 6, 2);
+  }
+
+  /* ---------- wiring ---------- */
+  function sync() {
+    S.a = parseFloat(alphaEl.value); S.b = parseFloat(betaEl.value);
+    $("alphaOut").textContent = (S.a >= 0 ? "+" : "") + S.a.toFixed(2);
+    $("betaOut").textContent = (S.b >= 0 ? "+" : "") + S.b.toFixed(2);
+  }
+  alphaEl.addEventListener("input", sync);
+  betaEl.addEventListener("input", sync);
+  document.querySelectorAll(".presets button[data-a]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      alphaEl.value = btn.dataset.a; betaEl.value = btn.dataset.b; sync();
+    }));
+  const pauseBtn = $("pauseBtn");
+  function setPaused(p) {
+    S.paused = p; pauseBtn.setAttribute("aria-pressed", String(p));
+    pauseBtn.textContent = p ? "▶ Play" : "⏸ Pause";
+  }
+  pauseBtn.addEventListener("click", () => setPaused(!S.paused));
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPaused(true);
+
+  // only animate while visible
+  let visible = true;
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe($("alphabeta"));
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (visible && (!S.paused || !S.hist.length)) step(S.paused ? 0.0001 : dt);
+    if (visible) { drawRobot(); drawCurves(); }
+    requestAnimationFrame(frame);
+  }
+  sync(); resize(); requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* Click-to-enlarge for images wrapped in <a class="zoom"> */
+(function () {
+  const links = document.querySelectorAll("a.zoom");
+  if (!links.length || typeof HTMLDialogElement === "undefined") return;   // otherwise the plain link still works
+  const dlg = document.createElement("dialog");
+  dlg.className = "lightbox";
+  const big = document.createElement("img");
+  dlg.appendChild(big);
+  document.body.appendChild(dlg);
+  dlg.addEventListener("click", () => dlg.close());      // click anywhere to close (Esc works natively)
+  links.forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    const small = a.querySelector("img");
+    big.src = a.href;
+    big.alt = small ? small.alt : "";
+    dlg.showModal();
+  }));
+})();
+</script>
+</body>
+</html>

@@ -1,3 +1,10 @@
+% Make `input` location-independant
+\ifdefined\externalroot
+\makeatletter
+\def\input@path{{\externalroot}}
+\makeatother
+\fi
+
 % Robust font with bold small caps
 \usepackage{bold-extra}
 
@@ -15,7 +22,11 @@
 
 % The list of publications (with links)
 \usepackage[backend=biber, maxbibnames=99, doi=true, url=true, sorting=ydnt, giveninits=true, defernumbers=true]{biblatex}
-\addbibresource{cv.bib}
+\edef\thisbibfile{cv.bib}
+\ifdefined\externalroot
+ \edef\thisbibfile{\externalroot/\thisbibfile}
+\fi
+\addbibresource{\thisbibfile}
 
 % Only use url if doi is not present
 \DeclareSourcemap{
@@ -102,7 +113,7 @@
 % Conférences sans comité de lecture
 % Brevets, productions logicielles, mise à disposition de données.
 \def\publisoftware{
-    \En{Softwares and datasets}%
+    \En{Software and datasets}%
     \Fr{Logiciels, mise à disposition de données}}
 
 % Autres (rapports, expertises, etc)

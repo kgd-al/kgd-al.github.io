@@ -60,7 +60,13 @@
  \fancyfoot[L]{\fancysize \En{Updated on}\Fr{Mis \`a jour} \today{}}
  \fancyfoot[C]{
   \fancysize \faRefresh{}
-  \uptodatelink{\En{Up-to-date version}\Fr{Version \`a jour}}
+  \uptodatelink{%
+   \ifdefined\externalroot
+    \En{Full version}\Fr{Version compl\`ete}
+   \else
+    \En{Up-to-date version}\Fr{Version \`a jour}
+   \fi
+  }
  }
  \fancyfoot[R]{\fancysize \footnotesize Page \thepage\ \En{of}\Fr{sur} \pageref*{LastPage}}
 }
@@ -81,7 +87,7 @@
 }
 
 % Helper for the mail links
-\def\mailto#1{\footnotesize\href{mailto:#1}{\texttt{#1}}}
+\def\mailto#1{{\footnotesize\href{mailto:#1}{\texttt{#1}}}}
 
 % Pdf meta-data
 \En{\def\me{Kevin Godin-Dubois}}
@@ -242,6 +248,7 @@
 
 \def\websiteprojects{https://kgd-al.github.io/projects/\#vu:projects}
 
+
 % ========================================
 
 \def\MonthJan{\En{Jan.}\Fr{Janvier}}
@@ -256,5 +263,11 @@
 
 % ========================================
 
-\graphicspath{{../resources/cv/}}
+\makeatletter
+\providecommand*\Ginput@path{}
+\providecommand*\externalroot{.}
+\expandafter\g@addto@macro\expandafter\Ginput@path\expandafter
+ {{\externalroot}{\externalroot/../resources/cv/}}
+\makeatother
+
 

@@ -9,4 +9,10 @@ My initial experimentations were focused on bio-inspired evolution of virtuals p
 Following the obtention of my PhD, I broadened the scope of my research to include Artificial Neural Networks evolved through a scalable method with indirect encoding.
 These were, first, applied to 2D robots with morphological components and, later on, to modular 3D robots.
 
+# Showcased papers
+
+{% include showcases_overview.html %}
+
+# Research areas
+
 {% include subfolders_overview.html %}
