@@ -261,36 +261,39 @@ venue: "arXiv preprint"
   </p>
   <div class="explainer">
     <div class="ex-grid">
-      <div>
+      <div class="robot-viewer" data-robot-viewer data-robots="{{ include.robots }}">
         <div class="slider-row">
-          <label for="alpha">α (rotation) <output id="alphaOut">0.00</output></label>
-          <input type="range" id="alpha" min="-1" max="1" step="0.01" value="0">
+          <label for="alpha">α (rotation) <output data-role="alphaOut">0.00</output></label>
+          <input type="range" data-role="alpha" min="-1" max="1" step="0.01" value="0">
           <small><span>← left</span><span>straight</span><span>right →</span></small>
         </div>
         <div class="slider-row">
-          <label for="beta">β (speed) <output id="betaOut">1.00</output></label>
-          <input type="range" id="beta" min="-1" max="1" step="0.01" value="1">
+          <label for="beta">β (speed) <output data-role="betaOut">1.00</output></label>
+          <input type="range" data-role="beta" min="-1" max="1" step="0.01" value="1">
           <small><span>← reverse</span><span>stop</span><span>forward →</span></small>
         </div>
-        <div class="presets" role="group" aria-label="Presets">
-          <button type="button" data-a="0" data-b="1">Forward</button>
-          <button type="button" data-a="0.6" data-b="1">Gentle right</button>
-          <button type="button" data-a="-1" data-b="1">Pivot left</button>
-          <button type="button" data-a="0" data-b="-1">Reverse</button>
-          <button type="button" data-a="0.5" data-b="-0.7">Reverse + turn</button>
-          <button type="button" data-a="0" data-b="0">Stop</button>
-          <button type="button" class="ctrl" id="pauseBtn" aria-pressed="false">⏸ Pause</button>
-          <select id="robotSelect"></select>
-          <button id="resetBtn">↺ Reset</button>
+        <div>
+          <ul class="howto">
+            <li><b>α</b> mutes the hinges on one side, so the spider turns toward that side.</li>
+            <li><b>β</b> is the amplitude of every hinge; below zero the swing hinges flip and the same gait walks backwards.</li>
+          </ul>
+        <div>
+        <select data-role="robot"></select>
+        <div class="presets">
+          <button data-a="0" data-b="1">Forward</button>
+          <button data-a="0.6" data-b="1">Gentle right</button>
+          <button data-a="-1" data-b="1">Pivot left</button>
+          <button data-a="0" data-b="-1">Reverse</button>
+          <button data-a="0.5" data-b="-0.7">Reverse + turn</button>
+          <button data-a="0" data-b="0">Stop</button>
+          <button class="ctrl" data-role="pause" aria-pressed="false">⏸ Pause</button>
+          <button data-role="reset">↺ Reset</button>
         </div>
-        <ul class="howto">
-          <li><b>α</b> mutes the hinges on one side, so the spider turns toward that side.</li>
-          <li><b>β</b> is the amplitude of every hinge; below zero the swing hinges flip and the same gait walks backwards.</li>
-        </ul>
       </div>
       <div>
-        <canvas id="mujocoCanvas" aria-label="3D MuJoCo view of the robot with orbital camera"></canvas>
-        <div class="readout" id="readout">&nbsp;</div>
+        <canvas data-role="canvas3d"></canvas>
+        <div data-role="readout"></div>
+        <canvas data-role="curves"></canvas>
       </div>
     </div>
     <details class="eq">
@@ -666,373 +669,7 @@ which reverses the walk</div>
 
   const mujoco = await loadMujoco();
 </script>
-<script type="module">
-  import * as THREE from 'three';
-  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-  import loadMujoco from '@mujoco/mujoco';
-  import { parseNpy, SymABCpg } from '/js/abcpg.js';
+<script type="module" src="/js/apets/boot.js?v=1.0.3"></script>
 
-  const MJ_GEOM_PLANE = 0;
-  const MJ_GEOM_BOX = 6;
-
-  const canvas = document.getElementById('mujocoCanvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x181c24);
-
-  const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.01, 50);
-  camera.position.set(0.6, 0.55, 0.75);
-
-  const controls = new OrbitControls(camera, canvas);
-  controls.target.set(0, 0.1, 0);
-  controls.enableDamping = true;
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-  dirLight.position.set(2, 4, 2);
-  scene.add(dirLight);
-
-  // Ground plane in Y-up Three.js space (MuJoCo floor is at Z = 0)
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(10, 10),
-    new THREE.MeshStandardMaterial({ color: 0x2a3342, roughness: 0.85 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
-
-  const GRID_STEP = 0.2;   // 10 m / 50 divisions
-  const grid = new THREE.GridHelper(10, 50, 0x3a465a, 0x2a3342);
-  grid.position.y = 0.001; // avoid z-fighting with the plane
-  scene.add(grid);
-
-  // Load MuJoCo WASM and assets/robot.xml
-  const mujoco = await loadMujoco();
-  mujoco.FS.mkdir('/working');
-  const url = new URL('assets/hierarchical-cpg/robots/spider/mj_spec.xml', window.location.href);
-  url.searchParams.set('v', Date.now())
-  const xmlText = await (await fetch(url)).text();
-  mujoco.FS.writeFile('/working/robot.xml', xmlText);
-
-  const model = mujoco.MjModel.mj_loadXML('/working/robot.xml');
-  const data = new mujoco.MjData(model);
-
-  model.opt.cone = 1;         // mjCONE_ELLIPTIC (default is pyramidal)
-  model.opt.impratio = 10;    // default 1; try 10, then 30-100 if it still skates
-
-  mujoco.mj_forward(model, data);
-
-  // CPG control
-  const npy = await fetch(new URL('assets/hierarchical-cpg/robots/spider/weights.npy', window.location.href), { cache: 'no-cache' });
-  const cpg = new SymABCpg(model, data, parseNpy(await npy.arrayBuffer()));
-
-  const LANES = [
-    { name: "F swing", front: true,  lift: false, css: "--c1" },
-    { name: "F lift",  front: true,  lift: true,  css: "--c2" },
-    { name: "B swing", front: false, lift: false, css: "--c3" },
-    { name: "B lift",  front: false, lift: true,  css: "--c4" }
-  ];
-
-  // ---------- actuator mapping ----------
-  const dec = new TextDecoder();
-  const actNames = Array.from({ length: model.nu }, (_, i) => {
-    let s = model.name_actuatoradr[i], e = s;
-    while (model.names[e] !== 0) e++;
-    return dec.decode(model.names.subarray(s, e));
-  });
-  console.log('actuators:', actNames);   // use this to fill in the names below
-  console.log(cpg.joints.map(J => actNames[J.act]));    // compare with Python's sorted actuator order
-
-  // ---------- UI state + motor-command plot ----------
-  const $ = id => document.getElementById(id);
-  const alphaEl = $("alpha"), betaEl = $("beta");
-  const curveC = $("curveCanvas"), cctx = curveC.getContext("2d");
-  const WINDOW = 4;   // seconds of history
-  let CH = 190;
-  const S = { a: 0, b: 1, paused: false, t: 0, hist: [] };
-
-  let cssCache = {};
-  const css = name => (cssCache[name] ??= getComputedStyle(document.documentElement).getPropertyValue(name).trim());
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { cssCache = {}; });
-
-  function resizeCurves() {
-    const dpr = window.devicePixelRatio || 1;
-    CH = window.innerWidth < 560 ? 150 : 190;
-    const cw = curveC.clientWidth;
-    curveC.style.height = CH + "px";
-    curveC.width = Math.round(cw * dpr); curveC.height = Math.round(CH * dpr);
-    cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  window.addEventListener("resize", resizeCurves);
-
-  function drawCurves() {
-    const W = curveC.clientWidth, H = CH, ctx = cctx;
-    const muted = css("--muted"), border = css("--border");
-    ctx.clearRect(0, 0, W, H);
-    const lane = H / 4, padL = W < 420 ? 50 : 62;
-    ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "middle";
-    LANES.forEach((m, i) => {
-      const y0 = i * lane + lane / 2, amp = lane * 0.4;
-      ctx.strokeStyle = border; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(W, y0); ctx.stroke();
-      ctx.fillStyle = css(m.css); ctx.textAlign = "left";
-      ctx.fillText(m.name, 6, y0);
-      const draw = (key, dash, lw) => {
-        ctx.strokeStyle = css(m.css); ctx.lineWidth = lw; ctx.setLineDash(dash);
-        ctx.beginPath();
-        S.hist.forEach((p, k) => {
-          const x = padL + (W - padL) * (1 - (S.t - p.t) / WINDOW);
-          const y = y0 - p[key][i] * amp;
-          k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-        });
-        ctx.stroke(); ctx.setLineDash([]);
-      };
-      draw("L", [], 2.8);        // left legs: solid
-      draw("R", [5, 4], 1.6);    // right legs: dashed
-    });
-    ctx.strokeStyle = border; ctx.beginPath(); ctx.moveTo(W - 1, 0); ctx.lineTo(W - 1, H); ctx.stroke();
-    ctx.fillStyle = muted; ctx.textAlign = "right"; ctx.textBaseline = "top";
-    ctx.fillText("now →", W - 6, 2);
-  }
-
-  function sync() {
-    S.a = parseFloat(alphaEl.value); S.b = parseFloat(betaEl.value);
-    $("alphaOut").textContent = (S.a >= 0 ? "+" : "") + S.a.toFixed(2);
-    $("betaOut").textContent = (S.b >= 0 ? "+" : "") + S.b.toFixed(2);
-  }
-  alphaEl.addEventListener("input", sync);
-  betaEl.addEventListener("input", sync);
-  document.querySelectorAll(".presets button[data-a]").forEach(btn =>
-    btn.addEventListener("click", () => { alphaEl.value = btn.dataset.a; betaEl.value = btn.dataset.b; sync(); }));
-
-  const pauseBtn = $("pauseBtn");
-  function setPaused(p) {
-    S.paused = p; pauseBtn.setAttribute("aria-pressed", String(p));
-    pauseBtn.textContent = p ? "▶ Play" : "⏸ Pause";
-  }
-  pauseBtn.addEventListener("click", () => setPaused(!S.paused));
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPaused(true);
-
-  let visible = true;
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(canvas);
-
-  sync(); resizeCurves();
-  // Build lightweight box meshes for robot geoms
-  const unitBox = new THREE.BoxGeometry(1, 1, 1);
-  const geomMeshes = new Map();
-
-  for (let g = 0; g < model.ngeom; g++) {
-    const type = model.geom_type[g];
-    if (type === MJ_GEOM_PLANE) continue;
-    if (type !== MJ_GEOM_BOX) continue;
-
-    const sx = model.geom_size[g * 3 + 0];
-    const sy = model.geom_size[g * 3 + 1];
-    const sz = model.geom_size[g * 3 + 2];
-
-    const r = model.geom_rgba[g * 4 + 0];
-    const gr = model.geom_rgba[g * 4 + 1];
-    const b = model.geom_rgba[g * 4 + 2];
-    const a = model.geom_rgba[g * 4 + 3];
-
-    const mat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(r, gr, b),
-      transparent: a < 1,
-      opacity: a,
-      roughness: 0.5,
-    });
-
-    const mesh = new THREE.Mesh(unitBox, mat);
-    mesh.scale.set(2 * sx, 2 * sy, 2 * sz);
-    mesh.matrixAutoUpdate = false;
-    scene.add(mesh);
-    geomMeshes.set(g, mesh);
-  }
-
-  // Basis change from MuJoCo (Z-up: X, Y, Z) to Three.js (Y-up: X', Y', Z' = X, Z, -Y)
-  const mjToThree = new THREE.Matrix4().set(
-    1, 0,  0, 0,
-    0, 0,  1, 0,
-    0, -1, 0, 0,
-    0, 0,  0, 1
-  );
-  const mjToThreeInv = mjToThree.clone().invert();
-  const mjWorldMat = new THREE.Matrix4();
-
-  function syncGeoms() {
-    const xpos = data.geom_xpos, xmat = data.geom_xmat;
-    for (const [g, mesh] of geomMeshes.entries()) {
-      const px = xpos[g * 3], py = xpos[g * 3 + 1], pz = xpos[g * 3 + 2], m = g * 9;
-      mjWorldMat.set(
-        xmat[m],     xmat[m + 1], xmat[m + 2], px,
-        xmat[m + 3], xmat[m + 4], xmat[m + 5], py,
-        xmat[m + 6], xmat[m + 7], xmat[m + 8], pz,
-        0, 0, 0, 1
-      );
-      mesh.matrix.copy(mjToThree).multiply(mjWorldMat).multiply(mjToThreeInv).scale(mesh.scale);
-    }
-  }
-
-  function resizeIfNeeded() {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (!width || !height) return;
-    if (canvas.width !== width || canvas.height !== height) {
-      renderer.setSize(width, height, false);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-    }
-  }
-
-  // Free joint is the first (and only) one, so qpos[0..2] is the root position in MuJoCo coordinates (Z-up)
-  const root = new THREE.Vector3(), lastRoot = new THREE.Vector3(), delta = new THREE.Vector3();
-  const rootPos = out => out.set(data.qpos[0], data.qpos[2], -data.qpos[1]);   // → Three.js (Y-up)
-  rootPos(lastRoot);
-
-  function followRobot() {
-    rootPos(root);
-    delta.copy(root).sub(lastRoot);
-    delta.y = 0;                          // horizontal only: no bobbing when the body tilts or hops
-    camera.position.add(delta);
-    controls.target.add(delta);           // camera and target move together, so the orbit offset is preserved
-    lastRoot.copy(root);
-  }
-
-  // ---------- motion visuals ----------
-  const bodyId = model.jnt_bodyid[0];            // the free joint is joint 0
-  const V_REF = 0.10, W_REF = 0.40;              // m/s and rad/s drawn as "full": tune from the readout
-  const W_ARC = 100 * Math.PI / 180;
-  const ARROW_START = 0.25, ARROW_LEN = 0.2;
-  const ARC_N = 48, ARC_R = 0.5, ARC_W = 0.006;
-  const Y_AXIS = new THREE.Vector3(0, 1, 0);
-
-  const COL = {};
-  const cssNow = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  function refreshColors() { for (const k of ["fg", "ok", "bad", "accent"]) COL[k] = new THREE.Color(cssNow("--" + k)); }
-  refreshColors();
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refreshColors);
-
-  // heading arrow (above the core) and speed arrow (on the ground, ahead of the robot)
-  const headingArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 0.2, 0xffffff, 0.07, 0.05);
-  const velArrow     = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 0.2, 0xffffff, 0.06, 0.045);
-  scene.add(headingArrow, velArrow);
-
-  // rotation arc: a flat ribbon with preallocated buffers, plus a cone as arrowhead
-  const arcPos = new Float32Array((ARC_N + 1) * 6);
-  const arcIdx = [];
-  for (let i = 0; i < ARC_N; i++) { const a = 2 * i; arcIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  const arcGeom = new THREE.BufferGeometry();
-  arcGeom.setAttribute("position", new THREE.BufferAttribute(arcPos, 3));
-  arcGeom.setIndex(arcIdx);
-  const arcMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
-  const arcMesh = new THREE.Mesh(arcGeom, arcMat); arcMesh.frustumCulled = false;
-  const arcHead = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 12), arcMat);
-  scene.add(arcMesh, arcHead);
-
-  const heading = new THREE.Vector3(), tan = new THREE.Vector3();
-  const readout = $("readout");
-  let vs = 0, ws = 0, lastTxt = "";               // smoothed forward speed (m/s) and yaw rate (rad/s, counter-clockwise)
-
-  function updateMotionVisuals(dt) {
-    const R = data.xmat, qv = data.qvel, o = 9 * bodyId;
-
-    // heading = body +x projected on the ground, converted to Three.js axes (X, Z, -Y)
-    let hx = R[o], hy = R[o + 3];
-    const hn = Math.hypot(hx, hy) || 1; hx /= hn; hy /= hn;
-    heading.set(hx, 0, -hy);
-
-    const v = qv[0] * hx + qv[1] * hy;                                      // forward speed (world-frame linear velocity)
-    const w = R[o + 6] * qv[3] + R[o + 7] * qv[4] + R[o + 8] * qv[5];       // yaw rate: body-frame ω rotated to world z
-    const k = 1 - Math.exp(-dt / 0.5);                                      // same 0.5 s smoothing as the 2D widget
-    vs += (v - vs) * k; ws += (w - ws) * k;
-    const vn = Math.max(-1.2, Math.min(1.2, vs / V_REF));
-    const wn = Math.max(-1, Math.min(1, ws / W_REF));                       // counter-clockwise positive
-
-    // forward arrow
-    headingArrow.position.set(root.x, root.y + 0.12, root.z);
-    headingArrow.setDirection(heading);
-    headingArrow.setColor(COL.fg);
-
-    // speed arrow: along the heading, flips and turns red in reverse
-    if (Math.abs(vn) > 0.05) {
-      const d = Math.sign(vn);
-      velArrow.visible = true;
-      velArrow.position.set(root.x + heading.x * ARROW_START * d, 0.012, root.z + heading.z * ARROW_START * d);
-      velArrow.setDirection(tan.copy(heading).multiplyScalar(d));
-      velArrow.setLength(0.03 + ARROW_LEN * Math.abs(vn), 0.06, 0.045);
-      velArrow.setColor(d > 0 ? COL.ok : COL.bad);
-    } else velArrow.visible = false;
-
-    // rotation arc: starts at the heading, sweeps with the yaw rate
-    if (Math.abs(wn) > 0.05) {
-      const sweep = wn * W_ARC;
-      for (let i = 0; i <= ARC_N; i++) {
-        const t = sweep * i / ARC_N, c = Math.cos(t), s = Math.sin(t);
-        const dx = heading.x * c + heading.z * s, dz = -heading.x * s + heading.z * c;   // rotate about +y
-        arcPos[6 * i]     = root.x + dx * (ARC_R - ARC_W); arcPos[6 * i + 1] = 0.012; arcPos[6 * i + 2] = root.z + dz * (ARC_R - ARC_W);
-        arcPos[6 * i + 3] = root.x + dx * (ARC_R + ARC_W); arcPos[6 * i + 4] = 0.012; arcPos[6 * i + 5] = root.z + dz * (ARC_R + ARC_W);
-        if (i === ARC_N) arcHead.position.set(root.x + dx * ARC_R, 0.012, root.z + dz * ARC_R);
-      }
-      arcGeom.attributes.position.needsUpdate = true;
-      const te = sweep + Math.sign(sweep) * Math.PI / 2, c = Math.cos(te), s = Math.sin(te);
-      arcHead.quaternion.setFromUnitVectors(Y_AXIS, tan.set(heading.x * c + heading.z * s, 0, -heading.x * s + heading.z * c));
-      arcMat.color.copy(COL.accent);
-      arcMesh.visible = arcHead.visible = true;
-    } else arcMesh.visible = arcHead.visible = false;
-
-    // text readout, same format as the 2D version plus the raw values for calibrating V_REF / W_REF
-    const turn = Math.abs(wn) < 0.05 ? "straight" : (wn < 0 ? "turning right ↻" : "turning left ↺");
-    const mv = Math.abs(vn) < 0.05 ? "stopped" : (vn > 0 ? "forward" : "reverse");
-    const txt = `speed ${vn.toFixed(2)} (${mv}) · ${turn}  [${vs.toFixed(3)} m/s, ${ws.toFixed(2)} rad/s]`;
-    if (txt !== lastTxt) { readout.textContent = txt; lastTxt = txt; }
-  }
-
-  const stepSize = model.opt.timestep;
-  const CTRL_EVERY = Math.round(0.05 / stepSize);
-
-  let lastTime = performance.now(), accumulator = 0, nStep = 0, lastSig = null;
-  let msStep = 0, nFrames = 0, nSteps = 0;     // timing probe
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
-    lastTime = now;
-    if (!visible) return;
-    resizeIfNeeded();
-
-    if (!S.paused) {
-      accumulator += dt;
-      const ctrl = data.ctrl;
-      const t0 = performance.now();
-      let ran = false;
-      while (accumulator >= stepSize) {
-        if (nStep++ % CTRL_EVERY === 0) {
-          cpg.alpha = S.a; cpg.beta = S.b;
-          cpg.step(data.time);
-          cpg.apply(data.ctrl);                // fresh view at every write
-          lastSig = cpg.lanes();               // same {L, R} shape, so drawCurves() is untouched
-        }
-        mujoco.mj_step(model, data);
-        accumulator -= stepSize; nSteps++; ran = true;
-      }
-      msStep += performance.now() - t0; nFrames++;
-      if (ran) {
-        if (data.time < S.t) { console.warn("simulation was reset (unstable or NaN)"); S.hist.length = 0; }
-        S.t = data.time;
-        S.hist.push({ t: S.t, L: lastSig.L, R: lastSig.R });
-        while (S.hist.length && S.hist[0].t < S.t - WINDOW) S.hist.shift();
-      }
-    }
-
-    followRobot();
-    updateMotionVisuals(dt);
-    syncGeoms();
-    controls.update();
-    renderer.render(scene, camera);
-    drawCurves();
-  }
-  requestAnimationFrame(frame);
-</script>
 </body>
 </html>

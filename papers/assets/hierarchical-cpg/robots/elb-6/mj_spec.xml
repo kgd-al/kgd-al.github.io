@@ -1,0 +1,229 @@
+<mujoco model="Simple Flat World">
+  <compiler angle="radian"/>
+
+  <option integrator="implicitfast">
+    <flag filterparent="disable"/>
+  </option>
+
+  <visual>
+    <global azimuth="140" elevation="-20" offwidth="1280" offheight="960"/>
+    <quality shadowsize="8192"/>
+    <headlight diffuse="0.6 0.6 0.6" specular="0.9 0.9 0.9"/>
+    <map force="0.01"/>
+    <scale forcewidth="0.3" contactwidth="0.5" contactheight="0.2"/>
+    <rgba haze="0.15 0.25 0.35 1" force="1 0 0 1"/>
+  </visual>
+
+  <statistic extent="10" center="0 0 0"/>
+
+  <default>
+    <default class="apet1_main">
+      <default class="apet1_C-bH-main"/>
+      <default class="apet1_C-rH-main"/>
+      <default class="apet1_C-fH-main"/>
+      <default class="apet1_C-lH-main"/>
+      <default class="apet1_C-bH-fH-main"/>
+      <default class="apet1_C-bH-fH-fB-main"/>
+      <default class="apet1_C-bH-fH-fB-fB-main"/>
+      <default class="apet1_C-bH-fH-fB-rH-main"/>
+      <default class="apet1_C-bH-fH-fB-fB-lB-main"/>
+      <default class="apet1_C-bH-fH-fB-fB-fB-main"/>
+      <default class="apet1_C-bH-fH-fB-fB-lB-fH-main"/>
+      <default class="apet1_C-bH-fH-fB-fB-lB-rH-main"/>
+      <default class="apet1_C-lH-fH-main"/>
+      <default class="apet1_C-lH-fH-fB-main"/>
+      <default class="apet1_C-lH-fH-fB-fB-main"/>
+      <default class="apet1_C-lH-fH-fB-lH-main"/>
+      <default class="apet1_C-lH-fH-fB-fB-rB-main"/>
+      <default class="apet1_C-lH-fH-fB-fB-fB-main"/>
+      <default class="apet1_C-lH-fH-fB-fB-rB-fH-main"/>
+      <default class="apet1_C-lH-fH-fB-fB-rB-lH-main"/>
+    </default>
+  </default>
+
+  <asset>
+    <texture type="skybox" colorspace="auto" name="skybox" builtin="flat" rgb1="0 0 0" rgb2="0 0 0" width="1024" height="6144"/>
+    <texture type="2d" colorspace="auto" name="floor" builtin="checker" rgb1="0.1 0.2 0.3" rgb2="0.2 0.3 0.4" width="600" height="600"/>
+    <material name="floor" texture="floor" texuniform="true" texrepeat="3 3"/>
+  </asset>
+
+  <worldbody>
+    <site pos="0 0 0"/>
+    <camera name="ortho-cam" pos="-5 0 5" quat="0.653281 0.270598 -0.270598 -0.653281" projection="orthographic" fovy="5"/>
+    <camera name="pretty-cam" pos="-0.015 -3.003 1.765" quat="0.868035 0.496497 -0.00124123 -0.00217007"/>
+    <light name="light" pos="0 1 1" dir="0 0 -1" type="directional" ambient="0.2 0.2 0.2" specular="0 0 0" mode="trackcom"/>
+    <body name="floor">
+      <geom name="floor" size="5 5 0.5" type="plane" material="floor"/>
+    </body>
+    <body name="apet1_world" pos="0 0 0.075">
+      <joint type="free"/>
+      <camera name="apet1_tracking-cam" pos="-0.0945755 5e-07 0.735391" mode="trackcom"/>
+      <body name="apet1_core" quat="0.92388 0 0 0.382683">
+        <geom name="apet1_core" size="0.075 0.075 0.075" type="box" mass="1.363" rgba="0.992157 0.792157 0.25098 1"/>
+        <camera name="apet1_core_mycamera" pos="0 0 0.055" quat="0 0 0.707107 0.707107"/>
+        <body name="apet1_C-bH-hinge" pos="-0.075 0 -0.0375" quat="0.5 -0.5 0.5 0.5">
+          <body name="apet1_C-bH-stator" pos="0 0.022 0">
+            <geom name="apet1_C-bH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+          </body>
+          <body name="apet1_C-bH-rotor" pos="0 0.0595 0">
+            <joint name="apet1_C-bH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+            <geom name="apet1_C-bH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+            <body name="apet1_C-bH-fH-hinge" pos="0 0.0155 0" quat="-0.707107 0 0.707107 0">
+              <body name="apet1_C-bH-fH-stator" pos="0 0.022 0">
+                <geom name="apet1_C-bH-fH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+              </body>
+              <body name="apet1_C-bH-fH-rotor" pos="0 0.0595 0">
+                <joint name="apet1_C-bH-fH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+                <geom name="apet1_C-bH-fH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+                <body name="apet1_C-bH-fH-fB-brick" pos="0 0.0155 0" quat="0 0 1 0">
+                  <geom name="apet1_C-bH-fH-fB-brick" size="0.0375 0.0375 0.0375" pos="0 0.0375 0" type="box" mass="0.055" rgba="0.109804 0.466667 0.764706 1"/>
+                  <body name="apet1_C-bH-fH-fB-fB-brick" pos="0 0.075 0" quat="0 0 1 0">
+                    <geom name="apet1_C-bH-fH-fB-fB-brick" size="0.0375 0.0375 0.0375" pos="0 0.0375 0" type="box" mass="0.055" rgba="0.109804 0.466667 0.764706 1"/>
+                    <body name="apet1_C-bH-fH-fB-fB-lB-brick" pos="-0.0375 0.0375 0" quat="-0.5 -0.5 0.5 -0.5">
+                      <geom name="apet1_C-bH-fH-fB-fB-lB-brick" size="0.0375 0.0375 0.0375" pos="0 0.0375 0" type="box" mass="0.055" rgba="0.109804 0.466667 0.764706 1"/>
+                      <body name="apet1_C-bH-fH-fB-fB-lB-fH-hinge" pos="0 0.075 0">
+                        <body name="apet1_C-bH-fH-fB-fB-lB-fH-stator" pos="0 0.022 0">
+                          <geom name="apet1_C-bH-fH-fB-fB-lB-fH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+                        </body>
+                        <body name="apet1_C-bH-fH-fB-fB-lB-fH-rotor" pos="0 0.0595 0">
+                          <joint name="apet1_C-bH-fH-fB-fB-lB-fH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+                          <geom name="apet1_C-bH-fH-fB-fB-lB-fH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+                        </body>
+                      </body>
+                      <body name="apet1_C-bH-fH-fB-fB-lB-rH-hinge" pos="0.0375 0.0375 0" quat="-0.5 -0.5 -0.5 0.5">
+                        <body name="apet1_C-bH-fH-fB-fB-lB-rH-stator" pos="0 0.022 0">
+                          <geom name="apet1_C-bH-fH-fB-fB-lB-rH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+                        </body>
+                        <body name="apet1_C-bH-fH-fB-fB-lB-rH-rotor" pos="0 0.0595 0">
+                          <joint name="apet1_C-bH-fH-fB-fB-lB-rH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+                          <geom name="apet1_C-bH-fH-fB-fB-lB-rH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+                        </body>
+                      </body>
+                    </body>
+                    <body name="apet1_C-bH-fH-fB-fB-fB-brick" pos="0 0.075 0" quat="-0.707107 0 0.707107 0">
+                      <geom name="apet1_C-bH-fH-fB-fB-fB-brick" size="0.0375 0.0375 0.0375" pos="0 0.0375 0" type="box" mass="0.055" rgba="0.109804 0.466667 0.764706 1"/>
+                    </body>
+                  </body>
+                  <body name="apet1_C-bH-fH-fB-rH-hinge" pos="0.0375 0.0375 0" quat="0.5 -0.5 -0.5 -0.5">
+                    <body name="apet1_C-bH-fH-fB-rH-stator" pos="0 0.022 0">
+                      <geom name="apet1_C-bH-fH-fB-rH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+                    </body>
+                    <body name="apet1_C-bH-fH-fB-rH-rotor" pos="0 0.0595 0">
+                      <joint name="apet1_C-bH-fH-fB-rH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+                      <geom name="apet1_C-bH-fH-fB-rH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="apet1_C-rH-hinge" pos="0 -0.075 -0.0375" quat="0 -0.707107 0 0.707107">
+          <body name="apet1_C-rH-stator" pos="0 0.022 0">
+            <geom name="apet1_C-rH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+          </body>
+          <body name="apet1_C-rH-rotor" pos="0 0.0595 0">
+            <joint name="apet1_C-rH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+            <geom name="apet1_C-rH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+          </body>
+        </body>
+        <body name="apet1_C-fH-hinge" pos="0.075 0 -0.0375" quat="0.5 -0.5 -0.5 -0.5">
+          <body name="apet1_C-fH-stator" pos="0 0.022 0">
+            <geom name="apet1_C-fH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+          </body>
+          <body name="apet1_C-fH-rotor" pos="0 0.0595 0">
+            <joint name="apet1_C-fH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+            <geom name="apet1_C-fH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+          </body>
+        </body>
+        <body name="apet1_C-lH-hinge" pos="0 0.075 -0.0375" quat="-0.707107 0 0.707107 0">
+          <body name="apet1_C-lH-stator" pos="0 0.022 0">
+            <geom name="apet1_C-lH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+          </body>
+          <body name="apet1_C-lH-rotor" pos="0 0.0595 0">
+            <joint name="apet1_C-lH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+            <geom name="apet1_C-lH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+            <body name="apet1_C-lH-fH-hinge" pos="0 0.0155 0" quat="0.707107 0 0.707107 0">
+              <body name="apet1_C-lH-fH-stator" pos="0 0.022 0">
+                <geom name="apet1_C-lH-fH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+              </body>
+              <body name="apet1_C-lH-fH-rotor" pos="0 0.0595 0">
+                <joint name="apet1_C-lH-fH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+                <geom name="apet1_C-lH-fH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+                <body name="apet1_C-lH-fH-fB-brick" pos="0 0.0155 0" quat="0 0 1 0">
+                  <geom name="apet1_C-lH-fH-fB-brick" size="0.0375 0.0375 0.0375" pos="0 0.0375 0" type="box" mass="0.055" rgba="0.109804 0.466667 0.764706 1"/>
+                  <body name="apet1_C-lH-fH-fB-fB-brick" pos="0 0.075 0" quat="0 0 1 0">
+                    <geom name="apet1_C-lH-fH-fB-fB-brick" size="0.0375 0.0375 0.0375" pos="0 0.0375 0" type="box" mass="0.055" rgba="0.109804 0.466667 0.764706 1"/>
+                    <body name="apet1_C-lH-fH-fB-fB-rB-brick" pos="0.0375 0.0375 0" quat="-0.5 -0.5 -0.5 0.5">
+                      <geom name="apet1_C-lH-fH-fB-fB-rB-brick" size="0.0375 0.0375 0.0375" pos="0 0.0375 0" type="box" mass="0.055" rgba="0.109804 0.466667 0.764706 1"/>
+                      <body name="apet1_C-lH-fH-fB-fB-rB-fH-hinge" pos="0 0.075 0">
+                        <body name="apet1_C-lH-fH-fB-fB-rB-fH-stator" pos="0 0.022 0">
+                          <geom name="apet1_C-lH-fH-fB-fB-rB-fH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+                        </body>
+                        <body name="apet1_C-lH-fH-fB-fB-rB-fH-rotor" pos="0 0.0595 0">
+                          <joint name="apet1_C-lH-fH-fB-fB-rB-fH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+                          <geom name="apet1_C-lH-fH-fB-fB-rB-fH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+                        </body>
+                      </body>
+                      <body name="apet1_C-lH-fH-fB-fB-rB-lH-hinge" pos="-0.0375 0.0375 0" quat="-0.5 -0.5 0.5 -0.5">
+                        <body name="apet1_C-lH-fH-fB-fB-rB-lH-stator" pos="0 0.022 0">
+                          <geom name="apet1_C-lH-fH-fB-fB-rB-lH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+                        </body>
+                        <body name="apet1_C-lH-fH-fB-fB-rB-lH-rotor" pos="0 0.0595 0">
+                          <joint name="apet1_C-lH-fH-fB-fB-rB-lH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+                          <geom name="apet1_C-lH-fH-fB-fB-rB-lH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+                        </body>
+                      </body>
+                    </body>
+                    <body name="apet1_C-lH-fH-fB-fB-fB-brick" pos="0 0.075 0" quat="0.707107 0 0.707107 0">
+                      <geom name="apet1_C-lH-fH-fB-fB-fB-brick" size="0.0375 0.0375 0.0375" pos="0 0.0375 0" type="box" mass="0.055" rgba="0.109804 0.466667 0.764706 1"/>
+                    </body>
+                  </body>
+                  <body name="apet1_C-lH-fH-fB-lH-hinge" pos="-0.0375 0.0375 0" quat="0.5 -0.5 0.5 0.5">
+                    <body name="apet1_C-lH-fH-fB-lH-stator" pos="0 0.022 0">
+                      <geom name="apet1_C-lH-fH-fB-lH-stator" size="0.02574 0.02178 0.02574" type="box" mass="0.065" rgba="0.87451 0.160784 0.207843 1"/>
+                    </body>
+                    <body name="apet1_C-lH-fH-fB-lH-rotor" pos="0 0.0595 0">
+                      <joint name="apet1_C-lH-fH-fB-lH-servo" pos="0 -0.0155 0" axis="0 0 1" range="-1.5708 1.5708" armature="0.0811705"/>
+                      <geom name="apet1_C-lH-fH-fB-lH-rotor" size="0.026 0.0155 0.026" type="box" mass="0.04" rgba="0.627451 0.0941176 0.129412 1"/>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude body1="apet1_C-bH-stator" body2="apet1_C-bH-rotor"/>
+    <exclude body1="apet1_C-bH-fH-stator" body2="apet1_C-bH-fH-rotor"/>
+    <exclude body1="apet1_C-bH-fH-fB-fB-lB-fH-stator" body2="apet1_C-bH-fH-fB-fB-lB-fH-rotor"/>
+    <exclude body1="apet1_C-bH-fH-fB-fB-lB-rH-stator" body2="apet1_C-bH-fH-fB-fB-lB-rH-rotor"/>
+    <exclude body1="apet1_C-bH-fH-fB-rH-stator" body2="apet1_C-bH-fH-fB-rH-rotor"/>
+    <exclude body1="apet1_C-rH-stator" body2="apet1_C-rH-rotor"/>
+    <exclude body1="apet1_C-fH-stator" body2="apet1_C-fH-rotor"/>
+    <exclude body1="apet1_C-lH-stator" body2="apet1_C-lH-rotor"/>
+    <exclude body1="apet1_C-lH-fH-stator" body2="apet1_C-lH-fH-rotor"/>
+    <exclude body1="apet1_C-lH-fH-fB-fB-rB-fH-stator" body2="apet1_C-lH-fH-fB-fB-rB-fH-rotor"/>
+    <exclude body1="apet1_C-lH-fH-fB-fB-rB-lH-stator" body2="apet1_C-lH-fH-fB-fB-rB-lH-rotor"/>
+    <exclude body1="apet1_C-lH-fH-fB-lH-stator" body2="apet1_C-lH-fH-fB-lH-rotor"/>
+  </contact>
+
+  <actuator>
+    <general name="apet1_C-bH-servo" joint="apet1_C-bH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-rH-servo" joint="apet1_C-rH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-fH-servo" joint="apet1_C-fH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-lH-servo" joint="apet1_C-lH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-bH-fH-servo" joint="apet1_C-bH-fH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-bH-fH-fB-rH-servo" joint="apet1_C-bH-fH-fB-rH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-bH-fH-fB-fB-lB-fH-servo" joint="apet1_C-bH-fH-fB-fB-lB-fH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-bH-fH-fB-fB-lB-rH-servo" joint="apet1_C-bH-fH-fB-fB-lB-rH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-lH-fH-servo" joint="apet1_C-lH-fH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-lH-fH-fB-lH-servo" joint="apet1_C-lH-fH-fB-lH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-lH-fH-fB-fB-rB-fH-servo" joint="apet1_C-lH-fH-fB-fB-rB-fH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+    <general name="apet1_C-lH-fH-fB-fB-rB-lH-servo" joint="apet1_C-lH-fH-fB-fB-rB-lH-servo" ctrlrange="-1.5708 1.5708" dynprm="0 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="1.36051" biasprm="0 -1.36051 -0.35555"/>
+  </actuator>
+</mujoco>
