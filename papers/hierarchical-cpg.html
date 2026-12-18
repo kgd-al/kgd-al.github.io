@@ -86,6 +86,8 @@ venue: "arXiv preprint"
              background: var(--bg); border-bottom: 1px solid var(--border); font-size: .92rem; position: sticky; top: 0; z-index: 10; }
   .sitebar a { color: var(--muted); text-decoration: none; }
   .sitebar a:hover { color: var(--accent); }
+  .sitebar a { flex: none; }
+  .sitebar-title { color: var(--fg); font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   section[id] { scroll-margin-top: 3.5rem; }
   .vtabs { top: 3.5rem; }
 
@@ -110,6 +112,7 @@ venue: "arXiv preprint"
              white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .4rem; }
   canvas { display: block; width: 100%; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
   #robotCanvas { aspect-ratio: 1 / 1; }
+  #mujocoCanvas { aspect-ratio: 1 / 1; }
   .readout { font-family: ui-monospace, Menlo, monospace; font-size: .82rem; color: var(--muted); margin-top: .4rem; text-align: center; }
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .78rem; color: var(--muted); margin: .5rem 0 0; }
   .legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .3rem; vertical-align: -.1rem; }
@@ -162,7 +165,7 @@ venue: "arXiv preprint"
 <body>
 <nav class="sitebar" aria-label="Site">
   <a href="{{ '/' | relative_url }}">← {{ site.title }}</a>
-  <a href="{{ '/research/' | relative_url }}">Research</a>
+  <span class="sitebar-title" aria-current="page">{{ page.title }}</span>
 </nav>
 <main>
 
@@ -253,8 +256,8 @@ venue: "arXiv preprint"
 <section id="alphabeta">
   <h2>Play with the αβ-CPG</h2>
   <p>
-    One gait, evolved only for walking forward, steered by two numbers. Drag the sliders and watch the spider's legs, their
-    targets, and its motion from above.
+    One gait, designed only for walking forward, steered by two numbers. Drag the sliders and watch the spider's legs, their
+    targets, and its motion in MuJoCo (Web Assembly).
   </p>
   <div class="explainer">
     <div class="ex-grid">
@@ -277,37 +280,36 @@ venue: "arXiv preprint"
           <button type="button" data-a="0.5" data-b="-0.7">Reverse + turn</button>
           <button type="button" data-a="0" data-b="0">Stop</button>
           <button type="button" class="ctrl" id="pauseBtn" aria-pressed="false">⏸ Pause</button>
+          <select id="robotSelect"></select>
+          <button id="resetBtn">↺ Reset</button>
         </div>
         <ul class="howto">
           <li><b>α</b> mutes the hinges on one side, so the spider turns toward that side.</li>
-          <li><b>β</b> is the volume of every hinge; below zero the swing hinges flip and the same gait walks backwards.</li>
+          <li><b>β</b> is the amplitude of every hinge; below zero the swing hinges flip and the same gait walks backwards.</li>
         </ul>
-        <details class="eq">
-          <summary>Show the equations</summary>
-          <div class="formula">muted side: hinges scaled by (1 − |α|)
-output = gait × side scale × |β|
-β &lt; 0 also flips the vertical (swing) hinges,
-which reverses the walk</div>
-        </details>
-        <p class="legend" aria-hidden="true">
-          <span><i style="background:var(--c1)"></i>front swing (vertical hinge)</span>
-          <span><i style="background:var(--c2)"></i>front lift (horizontal hinge)</span>
-          <span><i style="background:var(--c3)"></i>back swing (vertical hinge)</span>
-          <span><i style="background:var(--c4)"></i>back lift (horizontal hinge)</span>
-        </p>
       </div>
       <div>
-        <canvas id="robotCanvas" aria-label="Top-down view of the robot. The arrow shows speed; the arc shows rotation."></canvas>
+        <canvas id="mujocoCanvas" aria-label="3D MuJoCo view of the robot with orbital camera"></canvas>
         <div class="readout" id="readout">&nbsp;</div>
       </div>
     </div>
+    <details class="eq">
+      <summary>Show the equations</summary>
+      <div class="formula">muted side: hinges scaled by (1 − |α|)
+output = gait × side scale × |β|
+β &lt; 0 also flips the vertical (swing) hinges,
+which reverses the walk</div>
+    </details>
+    <p class="legend" aria-hidden="true">
+      <span><i style="background:var(--c1)"></i>front swing (vertical)</span>
+      <span><i style="background:var(--c2)"></i>front lift (horizontal)</span>
+      <span><i style="background:var(--c3)"></i>back swing (vertical)</span>
+      <span><i style="background:var(--c4)"></i>back lift (horizontal)</span>
+    </p>
     <h3 style="margin:1rem 0 .3rem;font-size:1rem">Hinge targets <span style="font-weight:400;color:var(--muted);font-size:.82rem">(solid: left legs, dashed: right legs)</span></h3>
     <canvas id="curveCanvas" aria-label="Four hinge target curves over the last four seconds, left and right legs overlaid"></canvas>
     <p class="caption">
-      Illustrative: the canonical spider (square core on its diagonal; each leg is a vertical hinge ● → brick → horizontal hinge ○ → brick)
-      with a generic gait, not an evolved controller. Solid feet are on the ground, hollow feet are in the air. The body only moves as far as
-      the planted feet push it, so legs that are muted or off the ground contribute nothing.
-      The paper's robots are behaviourally symmetric, so left and right legs share one signal per hinge and only four lanes are drawn.
+      Illustrative: the spider with a generic gait, not an evolved controller. Controllers are symmetric, so left and right legs share one signal per hinge and only four lanes are drawn.
       Convention here: α &gt; 0 mutes the right side (turn right, clockwise seen from above).
     </p>
   </div>
@@ -625,210 +627,145 @@ which reverses the walk</div>
   }
   select(0, false);
 })();
-
-/* =====================================================================
-   αβ-CPG explainer
-   ===================================================================== */
+</script>
+<script>
+/* Click-to-enlarge for images wrapped in <a class="zoom"> */
 (function () {
-  const $ = id => document.getElementById(id);
-  const alphaEl = $("alpha"), betaEl = $("beta");
-  const robotC = $("robotCanvas"), curveC = $("curveCanvas");
-  const rctx = robotC.getContext("2d"), cctx = curveC.getContext("2d");
+  const links = document.querySelectorAll("a.zoom");
+  if (!links.length || typeof HTMLDialogElement === "undefined") return;   // otherwise the plain link still works
+  const dlg = document.createElement("dialog");
+  dlg.className = "lightbox";
+  const big = document.createElement("img");
+  dlg.appendChild(big);
+  document.body.appendChild(dlg);
+  dlg.addEventListener("click", () => dlg.close());      // click anywhere to close (Esc works natively)
+  links.forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    const small = a.querySelector("img");
+    big.src = a.href;
+    big.alt = small ? small.alt : "";
+    dlg.showModal();
+  }));
+})();
+</script>
 
-  // Canonical spider: square core on its diagonal; each leg = vertical hinge (swing) -> brick -> horizontal hinge (lift) -> brick.
-  // side: +1 = right, -1 = left (convention: alpha > 0 mutes the right side). Behavioural symmetry: left and right legs share the
-  // same raw signal per hinge; front and back pairs are half a cycle apart.
-  const LEGS = [
-    { side: -1, front: true,  base: -45 },  { side: +1, front: true,  base: 45 },
-    { side: -1, front: false, base: -135 }, { side: +1, front: false, base: 135 }
-  ];
-  const LANES = [   // one per hinge of a left leg; the right leg mirrors it
+<script type="importmap">
+{
+  "imports": {
+    "@mujoco/mujoco": "https://cdn.jsdelivr.net/npm/@mujoco/mujoco/+esm",
+    "three": "https://esm.sh/three@0.170.0",
+    "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+  import loadMujoco from '@mujoco/mujoco';
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+  const mujoco = await loadMujoco();
+</script>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import loadMujoco from '@mujoco/mujoco';
+  import { parseNpy, SymABCpg } from '/js/abcpg.js';
+
+  const MJ_GEOM_PLANE = 0;
+  const MJ_GEOM_BOX = 6;
+
+  const canvas = document.getElementById('mujocoCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x181c24);
+
+  const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.01, 50);
+  camera.position.set(0.6, 0.55, 0.75);
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.target.set(0, 0.1, 0);
+  controls.enableDamping = true;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+  dirLight.position.set(2, 4, 2);
+  scene.add(dirLight);
+
+  // Ground plane in Y-up Three.js space (MuJoCo floor is at Z = 0)
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(10, 10),
+    new THREE.MeshStandardMaterial({ color: 0x2a3342, roughness: 0.85 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  const GRID_STEP = 0.2;   // 10 m / 50 divisions
+  const grid = new THREE.GridHelper(10, 50, 0x3a465a, 0x2a3342);
+  grid.position.y = 0.001; // avoid z-fighting with the plane
+  scene.add(grid);
+
+  // Load MuJoCo WASM and assets/robot.xml
+  const mujoco = await loadMujoco();
+  mujoco.FS.mkdir('/working');
+  const url = new URL('assets/hierarchical-cpg/robots/spider/mj_spec.xml', window.location.href);
+  url.searchParams.set('v', Date.now())
+  const xmlText = await (await fetch(url)).text();
+  mujoco.FS.writeFile('/working/robot.xml', xmlText);
+
+  const model = mujoco.MjModel.mj_loadXML('/working/robot.xml');
+  const data = new mujoco.MjData(model);
+
+  model.opt.cone = 1;         // mjCONE_ELLIPTIC (default is pyramidal)
+  model.opt.impratio = 10;    // default 1; try 10, then 30-100 if it still skates
+
+  mujoco.mj_forward(model, data);
+
+  // CPG control
+  const npy = await fetch(new URL('assets/hierarchical-cpg/robots/spider/weights.npy', window.location.href), { cache: 'no-cache' });
+  const cpg = new SymABCpg(model, data, parseNpy(await npy.arrayBuffer()));
+
+  const LANES = [
     { name: "F swing", front: true,  lift: false, css: "--c1" },
     { name: "F lift",  front: true,  lift: true,  css: "--c2" },
     { name: "B swing", front: false, lift: false, css: "--c3" },
     { name: "B lift",  front: false, lift: true,  css: "--c4" }
   ];
-  const FREQ = 0.7;          // Hz, illustrative
-  const WINDOW = 4;          // seconds of history
-  const SWING = 0.5;         // swing amplitude of the vertical hinges (rad)
-  const CORE = 28, L1 = 28, L2 = 30;   // core half-diagonal and brick lengths (design px)
-  const V_REF = 54;          // px/s: measured mean forward speed at alpha=0, beta=1 (display scale for "full speed")
-  const W_REF = 0.4;         // rad/s: measured mean rotation at |alpha|=1, beta=1 (display scale for "full rotation")
-  const W_ARC = 100 * Math.PI / 180;
-  let CH = 190;              // curve canvas height (CSS px)
 
-  const S = { a: 0, b: 1, paused: false, t: 0, ph: 0, x: 0, y: 0, phi: 0, v: 0, w: 0, vs: 0, ws: 0,
-              hist: [], legs: [], feet: [] };
+  // ---------- actuator mapping ----------
+  const dec = new TextDecoder();
+  const actNames = Array.from({ length: model.nu }, (_, i) => {
+    let s = model.name_actuatoradr[i], e = s;
+    while (model.names[e] !== 0) e++;
+    return dec.decode(model.names.subarray(s, e));
+  });
+  console.log('actuators:', actNames);   // use this to fill in the names below
+  console.log(cpg.joints.map(J => actNames[J.act]));    // compare with Python's sorted actuator order
 
-  const sideFactor = (side, a, b) => (a * side * Math.sign(b) > 0) ? (1 - Math.abs(a)) : 1;
+  // ---------- UI state + motor-command plot ----------
+  const $ = id => document.getElementById(id);
+  const alphaEl = $("alpha"), betaEl = $("beta");
+  const curveC = $("curveCanvas"), cctx = curveC.getContext("2d");
+  const WINDOW = 4;   // seconds of history
+  let CH = 190;
+  const S = { a: 0, b: 1, paused: false, t: 0, hist: [] };
 
-  // swing hinge: sin, lift hinge: cos (quarter cycle apart); back pair half a cycle behind the front pair
-  const rawSig = (front, lift, ph) => { const p = front ? ph : ph + Math.PI; return lift ? Math.cos(p) : Math.sin(p); };
-  // paper: c_hat = c * s_l * s_v * |beta|, with s_v = -1 for vertical hinges when beta < 0
-  const modSig = (l, side, a, b) =>
-    rawSig(l.front, l.lift, S.ph) * sideFactor(side, a, b) * ((!l.lift && b < 0) ? -1 : 1) * Math.abs(b);
+  let cssCache = {};
+  const css = name => (cssCache[name] ??= getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { cssCache = {}; });
 
-  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
-  function resize() {
+  function resizeCurves() {
     const dpr = window.devicePixelRatio || 1;
     CH = window.innerWidth < 560 ? 150 : 190;
-    const rw = robotC.clientWidth, cw = curveC.clientWidth;
-    robotC.style.height = rw + "px";
+    const cw = curveC.clientWidth;
     curveC.style.height = CH + "px";
-    [[robotC, rw, rw], [curveC, cw, CH]].forEach(([c, w, h]) => {
-      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
-      c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
-    });
+    curveC.width = Math.round(cw * dpr); curveC.height = Math.round(CH * dpr);
+    cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  window.addEventListener("resize", resize);
+  window.addEventListener("resize", resizeCurves);
 
-  // Leg geometry in body coordinates (canvas convention: x right, y down, forward = -y)
-  function legGeom(leg, cv, ch) {
-    const px = leg.side * CORE / 2, py = (leg.front ? -1 : 1) * CORE / 2;   // vertical hinge, on the core's face
-    const psi = leg.base * Math.PI / 180 - leg.side * SWING * cv;          // heading, clockwise from forward
-    const ux = Math.sin(psi), uy = -Math.cos(psi);
-    const kx = px + L1 * ux, ky = py + L1 * uy;                            // horizontal hinge
-    const lam = 0.8 * ch, c = Math.cos(lam);                               // lift angle (positive = raised)
-    return { px, py, kx, ky, ux, uy, h: Math.sin(lam), fx: kx + L2 * c * ux, fy: ky + L2 * c * uy };
-  }
-
-  function step(dt) {
-    const { a, b } = S;
-    S.t += dt;
-    S.ph += 2 * Math.PI * FREQ * dt;
-    const L = LANES.map(l => modSig(l, -1, a, b));
-    const R = LANES.map(l => modSig(l, +1, a, b));
-
-    // 1. foot positions and velocities in the body frame (x right, y forward)
-    const feet = LEGS.map((leg, i) => {
-      const sig = leg.side < 0 ? L : R, k = leg.front ? 0 : 2;
-      const geom = legGeom(leg, sig[k], sig[k + 1]);
-      const ch = sig[k + 1];
-      const g = Math.max(0, Math.min(1, (0.15 - ch) / 0.3));               // ground contact: 1 = planted, 0 = in the air
-      const r = { x: geom.fx, y: -geom.fy };
-      const prev = S.feet[i];
-      const u = prev && dt > 0.001 ? { x: (r.x - prev.r.x) / dt, y: (r.y - prev.r.y) / dt } : { x: 0, y: 0 };
-      return { leg, k, geom, g, r, u, down: ch < 0, amp: sideFactor(leg.side, a, b) * Math.abs(b) };
-    });
-
-    // 2. body motion = rigid-body fit to the planted feet (they do not slide on the ground):
-    //    u_i = -(v + w J r_i) for planted feet, J(x, y) = (-y, x), weighted by contact
-    let G = 0, rx = 0, ry = 0, ux = 0, uy = 0;
-    feet.forEach(f => { G += f.g; rx += f.g * f.r.x; ry += f.g * f.r.y; ux += f.g * f.u.x; uy += f.g * f.u.y; });
-    let vx = 0, vy = 0, om = 0;                                            // om: counter-clockwise rate
-    if (G > 1e-3) {
-      rx /= G; ry /= G; ux /= G; uy /= G;
-      let num = 0, den = 400;                                              // regulariser (px^2) for the degenerate cases
-      feet.forEach(f => {
-        const dx = f.r.x - rx, dy = f.r.y - ry, du = f.u.x - ux, dv = f.u.y - uy;
-        num += f.g * (-du * dy + dv * dx);
-        den += f.g * (dx * dx + dy * dy);
-      });
-      om = -num / den;
-      vx = -ux + om * ry;
-      vy = -uy - om * rx;
-      const support = Math.min(1, G);                                      // hardly any ground contact -> hardly any push
-      vx *= support; vy *= support; om *= support;
-    }
-    S.w = -om;                                                             // clockwise-positive (screen)
-    S.v = vy;                                                              // forward speed
-    S.phi += S.w * dt;
-    S.x += (vx * Math.cos(S.phi) + vy * Math.sin(S.phi)) * dt;             // body (right, forward) -> screen world
-    S.y += (vx * Math.sin(S.phi) - vy * Math.cos(S.phi)) * dt;
-    const ke = 1 - Math.exp(-dt / 0.5);                                    // smoothed values for arrow, arc and readout
-    S.vs += (S.v - S.vs) * ke; S.ws += (S.w - S.ws) * ke;
-
-    S.feet = feet.map(f => ({ r: f.r, down: f.down }));
-    S.legs = feet;
-
-    S.hist.push({ t: S.t, L, R });
-    while (S.hist.length && S.hist[0].t < S.t - WINDOW) S.hist.shift();
-  }
-
-  /* ---------- top-down view ---------- */
-  function arrow(ctx, x0, y0, x1, y1, color, width) {
-    const ang = Math.atan2(y1 - y0, x1 - x0), h = 10;
-    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x1 - h * Math.cos(ang - 0.45), y1 - h * Math.sin(ang - 0.45));
-    ctx.lineTo(x1 - h * Math.cos(ang + 0.45), y1 - h * Math.sin(ang + 0.45));
-    ctx.closePath(); ctx.fill();
-  }
-
-  function drawLeg(ctx, f, colV, colH, fg, bg) {
-    const { px, py, kx, ky, ux, uy, fx, fy, h } = f.geom;
-    ctx.lineCap = "round";
-    ctx.globalAlpha = .2; ctx.fillStyle = fg;                 // ground reference: where the foot lands when flat
-    ctx.beginPath(); ctx.arc(kx + L2 * ux, ky + L2 * uy, 3, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.lineWidth = 6; ctx.strokeStyle = colV;                // first brick (moved by the vertical hinge)
-    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(kx, ky); ctx.stroke();
-    ctx.strokeStyle = colH;                                   // second brick (moved by the horizontal hinge)
-    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
-    ctx.fillStyle = fg;                                       // vertical hinge: filled
-    ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fill();
-    ctx.fillStyle = bg; ctx.strokeStyle = fg; ctx.lineWidth = 2;   // horizontal hinge: ring
-    ctx.beginPath(); ctx.arc(kx, ky, 3.8, 0, 7); ctx.fill(); ctx.stroke();
-    const r = 4.8 + 3.2 * h;                                  // foot: planted = solid, in the air = hollow and larger
-    ctx.beginPath(); ctx.arc(fx, fy, r, 0, 7);
-    if (f.g > 0.5) { ctx.fillStyle = colH; ctx.strokeStyle = fg; ctx.lineWidth = 1.5; ctx.fill(); ctx.stroke(); }
-    else { ctx.fillStyle = bg; ctx.strokeStyle = colH; ctx.lineWidth = 2.5; ctx.fill(); ctx.stroke(); }
-  }
-
-  function drawRobot() {
-    const W = robotC.clientWidth, H = robotC.clientWidth, cx = W / 2, cy = H / 2;
-    const s = W / 360;                          // design size 360
-    const ctx = rctx, fg = css("--fg"), muted = css("--muted"), border = css("--border");
-    ctx.clearRect(0, 0, W, H);
-
-    // ground dots (the camera follows the robot, so the ground slides past it)
-    const G = 40 * s; ctx.fillStyle = border;
-    const ox = ((-S.x * s) % G + G) % G, oy = ((-S.y * s) % G + G) % G;
-    for (let gx = ox - G; gx < W + G; gx += G)
-      for (let gy = oy - G; gy < H + G; gy += G) {
-        ctx.beginPath(); ctx.arc(gx, gy, 1.8 * s, 0, 7); ctx.fill();
-      }
-
-    // robot
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(S.phi); ctx.scale(s, s);
-    const D = CORE;                              // core: a square on its diagonal
-    ctx.fillStyle = css("--card"); ctx.strokeStyle = fg; ctx.lineWidth = 2; ctx.lineJoin = "round";
-    ctx.beginPath(); ctx.moveTo(0, -D); ctx.lineTo(D, 0); ctx.lineTo(0, D); ctx.lineTo(-D, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-    S.legs.forEach(f => drawLeg(ctx, f, css(LANES[f.k].css), css(LANES[f.k + 1].css), fg, css("--card")));
-    ctx.fillStyle = fg;                          // front marker
-    ctx.beginPath(); ctx.moveTo(0, -D + 5); ctx.lineTo(-6, -D + 15); ctx.lineTo(6, -D + 15); ctx.closePath(); ctx.fill();
-    ctx.restore();
-
-    // speed arrow (along the robot's heading; flips for reverse), from the smoothed speed
-    const vn = Math.max(-1.2, Math.min(1.2, S.vs / V_REF));
-    if (Math.abs(vn) > 0.05) {
-      const L = 70 * s * Math.abs(vn) + 8 * s, d = Math.sign(vn);
-      const dx = Math.sin(S.phi) * d, dy = -Math.cos(S.phi) * d;
-      const start = 92 * s;
-      arrow(ctx, cx + dx * start, cy + dy * start, cx + dx * (start + L), cy + dy * (start + L),
-            d > 0 ? css("--ok") : css("--bad"), 4 * s);
-    }
-    // rotation arc (screen frame), sweep proportional to the smoothed angular speed
-    const wn = Math.max(-1, Math.min(1, S.ws / W_REF));
-    if (Math.abs(wn) > 0.05) {
-      const r = 150 * s, a0 = -Math.PI / 2, sweep = wn * W_ARC;
-      ctx.strokeStyle = css("--accent"); ctx.lineWidth = 4 * s; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.arc(cx, cy, r, a0, a0 + sweep, sweep < 0); ctx.stroke();
-      const ea = a0 + sweep, ex = cx + r * Math.cos(ea), ey = cy + r * Math.sin(ea);
-      const tang = ea + (sweep > 0 ? Math.PI / 2 : -Math.PI / 2);
-      arrow(ctx, ex - Math.cos(tang) * 2, ey - Math.sin(tang) * 2, ex + Math.cos(tang) * 2, ey + Math.sin(tang) * 2, css("--accent"), 4 * s);
-    }
-    ctx.fillStyle = muted; ctx.font = `${Math.max(10, 11 * s)}px system-ui, sans-serif`; ctx.textAlign = "left";
-    ctx.fillText("arrow: speed · arc: rotation", 8, H - 8);
-
-    const turn = Math.abs(wn) < 0.05 ? "straight" : (wn > 0 ? "turning right ↻" : "turning left ↺");
-    const mv = Math.abs(vn) < 0.05 ? "stopped" : (vn > 0 ? "forward" : "reverse");
-    $("readout").textContent = `speed ${vn.toFixed(2)} (${mv}) · ${turn}`;
-  }
-
-  /* ---------- motor target curves ---------- */
   function drawCurves() {
     const W = curveC.clientWidth, H = CH, ctx = cctx;
     const muted = css("--muted"), border = css("--border");
@@ -852,14 +789,13 @@ which reverses the walk</div>
         ctx.stroke(); ctx.setLineDash([]);
       };
       draw("L", [], 2.8);        // left legs: solid
-      draw("R", [5, 4], 1.6);    // right legs: dashed, drawn on top (only visible where they differ)
+      draw("R", [5, 4], 1.6);    // right legs: dashed
     });
     ctx.strokeStyle = border; ctx.beginPath(); ctx.moveTo(W - 1, 0); ctx.lineTo(W - 1, H); ctx.stroke();
     ctx.fillStyle = muted; ctx.textAlign = "right"; ctx.textBaseline = "top";
     ctx.fillText("now →", W - 6, 2);
   }
 
-  /* ---------- wiring ---------- */
   function sync() {
     S.a = parseFloat(alphaEl.value); S.b = parseFloat(betaEl.value);
     $("alphaOut").textContent = (S.a >= 0 ? "+" : "") + S.a.toFixed(2);
@@ -868,9 +804,8 @@ which reverses the walk</div>
   alphaEl.addEventListener("input", sync);
   betaEl.addEventListener("input", sync);
   document.querySelectorAll(".presets button[data-a]").forEach(btn =>
-    btn.addEventListener("click", () => {
-      alphaEl.value = btn.dataset.a; betaEl.value = btn.dataset.b; sync();
-    }));
+    btn.addEventListener("click", () => { alphaEl.value = btn.dataset.a; betaEl.value = btn.dataset.b; sync(); }));
+
   const pauseBtn = $("pauseBtn");
   function setPaused(p) {
     S.paused = p; pauseBtn.setAttribute("aria-pressed", String(p));
@@ -879,39 +814,225 @@ which reverses the walk</div>
   pauseBtn.addEventListener("click", () => setPaused(!S.paused));
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPaused(true);
 
-  // only animate while visible
   let visible = true;
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe($("alphabeta"));
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(canvas);
 
-  let last = performance.now();
-  function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (visible && (!S.paused || !S.hist.length)) step(S.paused ? 0.0001 : dt);
-    if (visible) { drawRobot(); drawCurves(); }
-    requestAnimationFrame(frame);
+  sync(); resizeCurves();
+  // Build lightweight box meshes for robot geoms
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const geomMeshes = new Map();
+
+  for (let g = 0; g < model.ngeom; g++) {
+    const type = model.geom_type[g];
+    if (type === MJ_GEOM_PLANE) continue;
+    if (type !== MJ_GEOM_BOX) continue;
+
+    const sx = model.geom_size[g * 3 + 0];
+    const sy = model.geom_size[g * 3 + 1];
+    const sz = model.geom_size[g * 3 + 2];
+
+    const r = model.geom_rgba[g * 4 + 0];
+    const gr = model.geom_rgba[g * 4 + 1];
+    const b = model.geom_rgba[g * 4 + 2];
+    const a = model.geom_rgba[g * 4 + 3];
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(r, gr, b),
+      transparent: a < 1,
+      opacity: a,
+      roughness: 0.5,
+    });
+
+    const mesh = new THREE.Mesh(unitBox, mat);
+    mesh.scale.set(2 * sx, 2 * sy, 2 * sz);
+    mesh.matrixAutoUpdate = false;
+    scene.add(mesh);
+    geomMeshes.set(g, mesh);
   }
-  sync(); resize(); requestAnimationFrame(frame);
-})();
-</script>
-<script>
-/* Click-to-enlarge for images wrapped in <a class="zoom"> */
-(function () {
-  const links = document.querySelectorAll("a.zoom");
-  if (!links.length || typeof HTMLDialogElement === "undefined") return;   // otherwise the plain link still works
-  const dlg = document.createElement("dialog");
-  dlg.className = "lightbox";
-  const big = document.createElement("img");
-  dlg.appendChild(big);
-  document.body.appendChild(dlg);
-  dlg.addEventListener("click", () => dlg.close());      // click anywhere to close (Esc works natively)
-  links.forEach(a => a.addEventListener("click", e => {
-    e.preventDefault();
-    const small = a.querySelector("img");
-    big.src = a.href;
-    big.alt = small ? small.alt : "";
-    dlg.showModal();
-  }));
-})();
+
+  // Basis change from MuJoCo (Z-up: X, Y, Z) to Three.js (Y-up: X', Y', Z' = X, Z, -Y)
+  const mjToThree = new THREE.Matrix4().set(
+    1, 0,  0, 0,
+    0, 0,  1, 0,
+    0, -1, 0, 0,
+    0, 0,  0, 1
+  );
+  const mjToThreeInv = mjToThree.clone().invert();
+  const mjWorldMat = new THREE.Matrix4();
+
+  function syncGeoms() {
+    const xpos = data.geom_xpos, xmat = data.geom_xmat;
+    for (const [g, mesh] of geomMeshes.entries()) {
+      const px = xpos[g * 3], py = xpos[g * 3 + 1], pz = xpos[g * 3 + 2], m = g * 9;
+      mjWorldMat.set(
+        xmat[m],     xmat[m + 1], xmat[m + 2], px,
+        xmat[m + 3], xmat[m + 4], xmat[m + 5], py,
+        xmat[m + 6], xmat[m + 7], xmat[m + 8], pz,
+        0, 0, 0, 1
+      );
+      mesh.matrix.copy(mjToThree).multiply(mjWorldMat).multiply(mjToThreeInv).scale(mesh.scale);
+    }
+  }
+
+  function resizeIfNeeded() {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    if (canvas.width !== width || canvas.height !== height) {
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  // Free joint is the first (and only) one, so qpos[0..2] is the root position in MuJoCo coordinates (Z-up)
+  const root = new THREE.Vector3(), lastRoot = new THREE.Vector3(), delta = new THREE.Vector3();
+  const rootPos = out => out.set(data.qpos[0], data.qpos[2], -data.qpos[1]);   // → Three.js (Y-up)
+  rootPos(lastRoot);
+
+  function followRobot() {
+    rootPos(root);
+    delta.copy(root).sub(lastRoot);
+    delta.y = 0;                          // horizontal only: no bobbing when the body tilts or hops
+    camera.position.add(delta);
+    controls.target.add(delta);           // camera and target move together, so the orbit offset is preserved
+    lastRoot.copy(root);
+  }
+
+  // ---------- motion visuals ----------
+  const bodyId = model.jnt_bodyid[0];            // the free joint is joint 0
+  const V_REF = 0.10, W_REF = 0.40;              // m/s and rad/s drawn as "full": tune from the readout
+  const W_ARC = 100 * Math.PI / 180;
+  const ARROW_START = 0.25, ARROW_LEN = 0.2;
+  const ARC_N = 48, ARC_R = 0.5, ARC_W = 0.006;
+  const Y_AXIS = new THREE.Vector3(0, 1, 0);
+
+  const COL = {};
+  const cssNow = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function refreshColors() { for (const k of ["fg", "ok", "bad", "accent"]) COL[k] = new THREE.Color(cssNow("--" + k)); }
+  refreshColors();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refreshColors);
+
+  // heading arrow (above the core) and speed arrow (on the ground, ahead of the robot)
+  const headingArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 0.2, 0xffffff, 0.07, 0.05);
+  const velArrow     = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 0.2, 0xffffff, 0.06, 0.045);
+  scene.add(headingArrow, velArrow);
+
+  // rotation arc: a flat ribbon with preallocated buffers, plus a cone as arrowhead
+  const arcPos = new Float32Array((ARC_N + 1) * 6);
+  const arcIdx = [];
+  for (let i = 0; i < ARC_N; i++) { const a = 2 * i; arcIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const arcGeom = new THREE.BufferGeometry();
+  arcGeom.setAttribute("position", new THREE.BufferAttribute(arcPos, 3));
+  arcGeom.setIndex(arcIdx);
+  const arcMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const arcMesh = new THREE.Mesh(arcGeom, arcMat); arcMesh.frustumCulled = false;
+  const arcHead = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 12), arcMat);
+  scene.add(arcMesh, arcHead);
+
+  const heading = new THREE.Vector3(), tan = new THREE.Vector3();
+  const readout = $("readout");
+  let vs = 0, ws = 0, lastTxt = "";               // smoothed forward speed (m/s) and yaw rate (rad/s, counter-clockwise)
+
+  function updateMotionVisuals(dt) {
+    const R = data.xmat, qv = data.qvel, o = 9 * bodyId;
+
+    // heading = body +x projected on the ground, converted to Three.js axes (X, Z, -Y)
+    let hx = R[o], hy = R[o + 3];
+    const hn = Math.hypot(hx, hy) || 1; hx /= hn; hy /= hn;
+    heading.set(hx, 0, -hy);
+
+    const v = qv[0] * hx + qv[1] * hy;                                      // forward speed (world-frame linear velocity)
+    const w = R[o + 6] * qv[3] + R[o + 7] * qv[4] + R[o + 8] * qv[5];       // yaw rate: body-frame ω rotated to world z
+    const k = 1 - Math.exp(-dt / 0.5);                                      // same 0.5 s smoothing as the 2D widget
+    vs += (v - vs) * k; ws += (w - ws) * k;
+    const vn = Math.max(-1.2, Math.min(1.2, vs / V_REF));
+    const wn = Math.max(-1, Math.min(1, ws / W_REF));                       // counter-clockwise positive
+
+    // forward arrow
+    headingArrow.position.set(root.x, root.y + 0.12, root.z);
+    headingArrow.setDirection(heading);
+    headingArrow.setColor(COL.fg);
+
+    // speed arrow: along the heading, flips and turns red in reverse
+    if (Math.abs(vn) > 0.05) {
+      const d = Math.sign(vn);
+      velArrow.visible = true;
+      velArrow.position.set(root.x + heading.x * ARROW_START * d, 0.012, root.z + heading.z * ARROW_START * d);
+      velArrow.setDirection(tan.copy(heading).multiplyScalar(d));
+      velArrow.setLength(0.03 + ARROW_LEN * Math.abs(vn), 0.06, 0.045);
+      velArrow.setColor(d > 0 ? COL.ok : COL.bad);
+    } else velArrow.visible = false;
+
+    // rotation arc: starts at the heading, sweeps with the yaw rate
+    if (Math.abs(wn) > 0.05) {
+      const sweep = wn * W_ARC;
+      for (let i = 0; i <= ARC_N; i++) {
+        const t = sweep * i / ARC_N, c = Math.cos(t), s = Math.sin(t);
+        const dx = heading.x * c + heading.z * s, dz = -heading.x * s + heading.z * c;   // rotate about +y
+        arcPos[6 * i]     = root.x + dx * (ARC_R - ARC_W); arcPos[6 * i + 1] = 0.012; arcPos[6 * i + 2] = root.z + dz * (ARC_R - ARC_W);
+        arcPos[6 * i + 3] = root.x + dx * (ARC_R + ARC_W); arcPos[6 * i + 4] = 0.012; arcPos[6 * i + 5] = root.z + dz * (ARC_R + ARC_W);
+        if (i === ARC_N) arcHead.position.set(root.x + dx * ARC_R, 0.012, root.z + dz * ARC_R);
+      }
+      arcGeom.attributes.position.needsUpdate = true;
+      const te = sweep + Math.sign(sweep) * Math.PI / 2, c = Math.cos(te), s = Math.sin(te);
+      arcHead.quaternion.setFromUnitVectors(Y_AXIS, tan.set(heading.x * c + heading.z * s, 0, -heading.x * s + heading.z * c));
+      arcMat.color.copy(COL.accent);
+      arcMesh.visible = arcHead.visible = true;
+    } else arcMesh.visible = arcHead.visible = false;
+
+    // text readout, same format as the 2D version plus the raw values for calibrating V_REF / W_REF
+    const turn = Math.abs(wn) < 0.05 ? "straight" : (wn < 0 ? "turning right ↻" : "turning left ↺");
+    const mv = Math.abs(vn) < 0.05 ? "stopped" : (vn > 0 ? "forward" : "reverse");
+    const txt = `speed ${vn.toFixed(2)} (${mv}) · ${turn}  [${vs.toFixed(3)} m/s, ${ws.toFixed(2)} rad/s]`;
+    if (txt !== lastTxt) { readout.textContent = txt; lastTxt = txt; }
+  }
+
+  const stepSize = model.opt.timestep;
+  const CTRL_EVERY = Math.round(0.05 / stepSize);
+
+  let lastTime = performance.now(), accumulator = 0, nStep = 0, lastSig = null;
+  let msStep = 0, nFrames = 0, nSteps = 0;     // timing probe
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    if (!visible) return;
+    resizeIfNeeded();
+
+    if (!S.paused) {
+      accumulator += dt;
+      const ctrl = data.ctrl;
+      const t0 = performance.now();
+      let ran = false;
+      while (accumulator >= stepSize) {
+        if (nStep++ % CTRL_EVERY === 0) {
+          cpg.alpha = S.a; cpg.beta = S.b;
+          cpg.step(data.time);
+          cpg.apply(data.ctrl);                // fresh view at every write
+          lastSig = cpg.lanes();               // same {L, R} shape, so drawCurves() is untouched
+        }
+        mujoco.mj_step(model, data);
+        accumulator -= stepSize; nSteps++; ran = true;
+      }
+      msStep += performance.now() - t0; nFrames++;
+      if (ran) {
+        if (data.time < S.t) { console.warn("simulation was reset (unstable or NaN)"); S.hist.length = 0; }
+        S.t = data.time;
+        S.hist.push({ t: S.t, L: lastSig.L, R: lastSig.R });
+        while (S.hist.length && S.hist[0].t < S.t - WINDOW) S.hist.shift();
+      }
+    }
+
+    followRobot();
+    updateMotionVisuals(dt);
+    syncGeoms();
+    controls.update();
+    renderer.render(scene, camera);
+    drawCurves();
+  }
+  requestAnimationFrame(frame);
 </script>
 </body>
 </html>
