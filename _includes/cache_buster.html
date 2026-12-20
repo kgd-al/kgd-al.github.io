@@ -1,0 +1,12 @@
+<script type="importmap">
+{ "imports": {
+{%- for f in site.static_files -%}
+  {%- if f.path contains '/js/' and f.extname == '.js' %}
+  "{{ f.path | relative_url }}": "{{ f.path | relative_url }}?v={{ f.modified_time | date: '%s' }}",
+  {%- endif -%}
+{%- endfor %}
+    "@mujoco/mujoco": "https://cdn.jsdelivr.net/npm/@mujoco/mujoco/+esm",
+    "three": "https://esm.sh/three@0.170.0",
+    "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
+} }
+</script>

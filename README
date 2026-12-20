@@ -1,0 +1,20 @@
+This file is mostly to help myself remember what to install on a fresh machine. If it helps you though, cheers!
+
+Installing dependencies
+-----------------------
+
+Jekyll (https://jekyllrb.com/docs/installation/ubuntu/)
+
+Tweaked instructions (last checked on 18-12-2026, use apt, install to ~/work/code)
+> sudo apt install ruby-full build-essential zlib1g-dev
+
+> echo '# Install Ruby Gems to ~/work/code/gems' >> ~/.bashrc
+echo 'export GEM_HOME="$HOME/work/code/gems"' >> ~/.bashrc
+echo 'export PATH="$HOME/work/code/gems/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+
+> gem install jekyll bundler
+
+> sudo apt install libssl-dev
+
+> bundle install
