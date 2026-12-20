@@ -93,16 +93,25 @@ venue: "arXiv preprint"
 
   /* ---------- alpha/beta explainer ---------- */
   .explainer { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
-  .ex-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+  .ex-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; margin-top: .5rem; } /* changed: align-items, margin */
   @media (max-width: 720px) { .ex-grid { grid-template-columns: 1fr; } .explainer { padding: .75rem; } }
   .slider-row { margin: .4rem 0 1rem; }
-  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; }
+  .slider-row label { display: flex; justify-content: space-between; font-weight: 600; flex-wrap: wrap; } /* changed: wrap, since the input is now inside the label */
+  .slider-row label input[type=range] { flex-basis: 100%; }                                              /* new */
   .slider-row output { font-variant-numeric: tabular-nums; font-family: ui-monospace, Menlo, monospace; }
   .slider-row small { color: var(--muted); display: flex; justify-content: space-between; font-size: .78rem; }
   input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
-  .presets { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
-  .presets button, .ctrl { padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); font-size: .88rem; }
-  .presets button:hover, .ctrl:hover { border-color: var(--accent); color: var(--accent); }
+
+  .ex-controls, .ex-side { display: flex; flex-direction: column; gap: .75rem; }                       /* new */
+  .how-to h3 { margin: 0 0 .25rem; font-size: 1rem; }                                                    /* new */
+  .how-to p { margin: 0 0 .5rem; font-size: .93rem; }                                                    /* new */
+  .robot-pick { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; }
+  .robot-pick select { font-weight: 400; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; }                                  /* changed: replaces .presets box rules */
+  .btn-group button { padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); font-size: .88rem; } /* changed: covers presets, stop, pause, reset */
+  .btn-group button:hover { border-color: var(--accent); color: var(--accent); }
+  .sim-controls { padding-top: .5rem; border-top: 1px solid var(--border); }                             /* new */
+
   .howto { margin: 0 0 .8rem; padding-left: 1.1rem; font-size: .93rem; }
   .howto li { margin: .25rem 0; }
   details.eq { margin: .2rem 0 .6rem; font-size: .88rem; }
@@ -110,12 +119,23 @@ venue: "arXiv preprint"
   .formula { font-family: ui-monospace, Menlo, monospace; font-size: .78rem; background: var(--bg);
              border: 1px solid var(--border); border-radius: 8px; padding: .6rem .8rem; line-height: 1.5;
              white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .4rem; }
+
   canvas { display: block; width: 100%; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
-  #robotCanvas { aspect-ratio: 1 / 1; }
-  #mujocoCanvas { aspect-ratio: 1 / 1; }
-  .readout { font-family: ui-monospace, Menlo, monospace; font-size: .82rem; color: var(--muted); margin-top: .4rem; text-align: center; }
+  [data-role="canvas3d"] { aspect-ratio: 1 / 1; }                                                        /* changed: was #mujocoCanvas */
+  [data-role="readout"] { font-family: ui-monospace, Menlo, monospace; font-size: .74rem; color: var(--muted);
+                          margin-top: .1rem; text-align: center; white-space: pre-line; line-height: 1.4; } /* changed: was .readout; smaller, two lines */
+  .robot-note { margin: 0; font-size: .9rem; color: var(--muted); min-height: 2.5em; }                   /* new */
+  .curves-title { margin: 1rem 0 .3rem; font-size: 1rem; }                                               /* new */
+  .curves-title span { font-weight: 400; color: var(--muted); font-size: .82rem; }                       /* new */
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .78rem; color: var(--muted); margin: .5rem 0 0; }
   .legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; margin-right: .3rem; vertical-align: -.1rem; }
+  .preset-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
+  .preset-list button { width: 100%; display: grid; grid-template-columns: 1fr 4.5rem 4.5rem; align-items: center; text-align: left;
+                        padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: .88rem; }
+  .preset-list code { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .82rem; }
+  .preset-list button:hover { border-color: var(--accent); }
+  .preset-list button.active { border-color: var(--accent); color: var(--accent); }
+  .preset-list button.active code { color: inherit; }
 
   /* ---------- task explorer ---------- */
   .explorer { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1rem; align-items: start; }
@@ -161,6 +181,7 @@ venue: "arXiv preprint"
 
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
+{% include cache_buster.html %}
 </head>
 <body>
 <nav class="sitebar" aria-label="Site">
@@ -256,63 +277,74 @@ venue: "arXiv preprint"
 <section id="alphabeta">
   <h2>Play with the αβ-CPG</h2>
   <p>
-    One gait, designed only for walking forward, steered by two numbers. Drag the sliders and watch the spider's legs, their
-    targets, and its motion in MuJoCo (Web Assembly).
+    One gait, designed only for walking forward, steered by two numbers. Drag the sliders and watch the control signals alter the hinges
+    targets, and the overall motion in MuJoCo.
   </p>
-  <div class="explainer">
+
+  <div class="explainer" data-robot-viewer
+       data-robots="assets/hierarchical-cpg/robots/"
+       data-notes='[
+        ["spider","Fixed spider morphology; controller evolution only"],
+        ["elb","Co-evolved morphology and controller"]]'>
+
+    <!-- 1. sliders, full width -->
+    <div class="slider-row">
+      <label>α (rotation) <output data-role="alphaOut">0.00</output>
+        <input type="range" data-role="alpha" aria-label="alpha" min="-1" max="1" step="0.01" value="0">
+      </label>
+      <small><span>← left</span><span>straight</span><span>right →</span></small>
+    </div>
+    <div class="slider-row">
+      <label>β (speed) <output data-role="betaOut">1.00</output>
+        <input type="range" data-role="beta" aria-label="beta" min="-1" max="1" step="0.01" value="1">
+      </label>
+      <small><span>← reverse</span><span>stop</span><span>forward →</span></small>
+    </div>
+
     <div class="ex-grid">
-      <div class="robot-viewer" data-robot-viewer data-robots="{{ include.robots }}">
-        <div class="slider-row">
-          <label for="alpha">α (rotation) <output data-role="alphaOut">0.00</output></label>
-          <input type="range" data-role="alpha" min="-1" max="1" step="0.01" value="0">
-          <small><span>← left</span><span>straight</span><span>right →</span></small>
-        </div>
-        <div class="slider-row">
-          <label for="beta">β (speed) <output data-role="betaOut">1.00</output></label>
-          <input type="range" data-role="beta" min="-1" max="1" step="0.01" value="1">
-          <small><span>← reverse</span><span>stop</span><span>forward →</span></small>
-        </div>
-        <div>
+      <!-- 2. left: how to, buttons, equations -->
+      <div class="ex-controls">
+        <div class="how-to">
+          <h3>How to</h3>
+          <p>Drag the sliders or pick a preset and watch the gait change. Drag the view to orbit and scroll to zoom; the camera follows the robot.</p>
           <ul class="howto">
-            <li><b>α</b> mutes the hinges on one side, so the spider turns toward that side.</li>
+            <li><b>α</b> mutes the hinges on one side, so the robot turns toward that side.</li>
             <li><b>β</b> is the amplitude of every hinge; below zero the swing hinges flip and the same gait walks backwards.</li>
           </ul>
-        <div>
-        <select data-role="robot"></select>
-        <div class="presets">
-          <button data-a="0" data-b="1">Forward</button>
-          <button data-a="0.6" data-b="1">Gentle right</button>
-          <button data-a="-1" data-b="1">Pivot left</button>
-          <button data-a="0" data-b="-1">Reverse</button>
-          <button data-a="0.5" data-b="-0.7">Reverse + turn</button>
-          <button data-a="0" data-b="0">Stop</button>
+        </div>
+
+        <ul class="preset-list" aria-label="Presets">
+          <li><button data-a="0"    data-b="1"><span>Forward</span><code>α 0</code><code>β 1</code></button></li>
+          <li><button data-a="0.6"  data-b="1"><span>Gentle right</span><code>α 0.6</code><code>β 1</code></button></li>
+          <li><button data-a="-1"   data-b="1"><span>Pivot left</span><code>α −1</code><code>β 1</code></button></li>
+          <li><button data-a="0"    data-b="-1"><span>Reverse</span><code>α 0</code><code>β −1</code></button></li>
+          <li><button data-a="0.5"  data-b="-0.7"><span>Reverse + turn</span><code>α 0.5</code><code>β −0.7</code></button></li>
+          <li><button data-a="0"    data-b="0"><span>Stop</span><code>α 0</code><code>β 0</code></button></li>
+        </ul>
+        <div class="btn-group sim-controls" role="group" aria-label="Simulation">
           <button class="ctrl" data-role="pause" aria-pressed="false">⏸ Pause</button>
           <button data-role="reset">↺ Reset</button>
         </div>
       </div>
-      <div>
+
+      <!-- right: robot and simulation -->
+      <div class="ex-side">
+        <label class="robot-pick">Choose a robot
+          <select data-role="robot"></select>
+        </label>
+        <p class="robot-note" data-role="note"></p>
         <canvas data-role="canvas3d"></canvas>
         <div data-role="readout"></div>
-        <canvas data-role="curves"></canvas>
       </div>
     </div>
-    <details class="eq">
-      <summary>Show the equations</summary>
-      <div class="formula">muted side: hinges scaled by (1 − |α|)
-output = gait × side scale × |β|
-β &lt; 0 also flips the vertical (swing) hinges,
-which reverses the walk</div>
-    </details>
-    <p class="legend" aria-hidden="true">
-      <span><i style="background:var(--c1)"></i>front swing (vertical)</span>
-      <span><i style="background:var(--c2)"></i>front lift (horizontal)</span>
-      <span><i style="background:var(--c3)"></i>back swing (vertical)</span>
-      <span><i style="background:var(--c4)"></i>back lift (horizontal)</span>
-    </p>
-    <h3 style="margin:1rem 0 .3rem;font-size:1rem">Hinge targets <span style="font-weight:400;color:var(--muted);font-size:.82rem">(solid: left legs, dashed: right legs)</span></h3>
-    <canvas id="curveCanvas" aria-label="Four hinge target curves over the last four seconds, left and right legs overlaid"></canvas>
+
+    <!-- 3. curves, full width -->
+    <h3 class="curves-title">Hinge targets <span>(solid: left side, dashed: right side)</span></h3>
+    <canvas data-role="curves" aria-label="Four hinge target curves over the last four seconds, left and right legs overlaid"></canvas>
+    <p class="legend" data-role="legend" aria-hidden="true"></p>
+
     <p class="caption">
-      Illustrative: the spider with a generic gait, not an evolved controller. Controllers are symmetric, so left and right legs share one signal per hinge and only four lanes are drawn.
+      Dynamics of an evolved controller. By construction, they are symmetric, so left and right hinges have similar base dynamics but respond individually to α.
       Convention here: α &gt; 0 mutes the right side (turn right, clockwise seen from above).
     </p>
   </div>
@@ -652,16 +684,6 @@ which reverses the walk</div>
 })();
 </script>
 
-<script type="importmap">
-{
-  "imports": {
-    "@mujoco/mujoco": "https://cdn.jsdelivr.net/npm/@mujoco/mujoco/+esm",
-    "three": "https://esm.sh/three@0.170.0",
-    "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
-  }
-}
-</script>
-
 <script type="module">
   import loadMujoco from '@mujoco/mujoco';
   import * as THREE from 'three';
@@ -669,7 +691,9 @@ which reverses the walk</div>
 
   const mujoco = await loadMujoco();
 </script>
-<script type="module" src="/js/apets/boot.js?v=1.0.3"></script>
+<script type="module">
+  import '{{ "/js/apets/boot.js" | relative_url }}';
+</script>
 
 </body>
 </html>

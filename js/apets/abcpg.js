@@ -24,12 +24,15 @@ class SymABCpg {
     const root = model.jnt_bodyid[0];
     const o = [0, 1, 2].map(k => data.xpos[3 * root + k]);
     const J = [];
+    const dec = new TextDecoder(), names = model.names;
+    const nameAt = adr => { let e = adr; while (names[e] !== 0) e++; return dec.decode(names.subarray(adr, e)); };
     for (let a = 0; a < n; a++) {
       const j = model.actuator_trnid[2 * a];
       const pos = [0, 1, 2].map(k => data.xanchor[3 * j + k]);
       const ax = [0, 1, 2].map(k => data.xaxis[3 * j + k]);
       J.push({
         act: a, pos,
+        name: nameAt(model.name_actuatoradr[a]),
         side: Math.sign(Math.round(pos[1] * 1e6) / 1e6),
         vertical: Math.abs(ax[0]) < 1e-5 && Math.abs(ax[1]) < 1e-5 && Math.abs(ax[2] - 1) < 1e-5,
         range: model.actuator_ctrlrange[2 * a + 1],                       // assumption: see notes
@@ -100,10 +103,16 @@ class SymABCpg {
     }
   }
 
-  lanes() {                                                               // for the plot: [F swing, F lift, B swing, B lift]
-    const L = [0, 0, 0, 0], R = [0, 0, 0, 0];
-    this.joints.forEach((J, i) => { (J.side > 0 ? L : R)[(J.pos[0] > 0 ? 0 : 2) + (J.vertical ? 0 : 1)] = this.sig[i]; });
-    return { L, R };
+  laneInfo() {   // one lane per pair; the right-side joint names it, e.g. "apet1_C-H-B-H-servo" -> "CHBH"
+    return this.joints.slice(0, this.n / 2).map(J => ({
+      name: J.name.split('_').pop().split('-').slice(0, -1).join('') || J.name,
+                                                      vertical: J.vertical,
+    }));
+  }
+
+  lanes() {      // lane k = pair (k, n-1-k): right side is the first half, left side the mirrored second half
+    const { n, sig } = this, m = n / 2;
+    return { R: Array.from(sig.subarray(0, m)), L: Array.from(sig.subarray(m)).reverse() };
   }
 }
 

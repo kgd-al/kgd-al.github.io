@@ -12,7 +12,8 @@ export function loadMujoco() {
  * Loads <base>/<name>/{mj_spec.xml, weights.npy}. Owns model, data and controller.
  * No DOM, no Three.js: reusable anywhere.
  */
-export async function loadSim(mujoco, base, name, { ctrlHz = 20, xml = 'mj_spec.xml', weights = 'weights.npy' } = {}) {
+export async function loadSim(mujoco, base, name,
+                              { ctrlHz = 20, xml = 'mj_spec.xml', weights = 'weights.npy', command = () => ({ alpha: 0, beta: 1 }) } = {}) {
   const get = async (file, kind) => {
     const r = await fetch(new URL(`${name}/${file}`, base), { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${r.status} ${r.url}`);
@@ -31,8 +32,8 @@ export async function loadSim(mujoco, base, name, { ctrlHz = 20, xml = 'mj_spec.
   const every = Math.max(1, Math.round(1 / (ctrlHz * stepSize)));
   let acc = 0, count = 0, lanes = null;
 
-  return {
-    name, model, data, cpg, rootBody: model.jnt_bodyid[0],
+  const sim = {
+    name, model, data, cpg, rootBody: model.jnt_bodyid[0], command,
 
     reset() {
       mujoco.mj_resetData(model, data); mujoco.mj_forward(model, data);
@@ -40,12 +41,13 @@ export async function loadSim(mujoco, base, name, { ctrlHz = 20, xml = 'mj_spec.
     },
 
     /** Advances physics by dt seconds. Returns the latest {L, R} lanes if any step ran, else null. */
-    advance(dt, alpha, beta) {
+    advance(dt) {
       acc += dt; let ran = false;
       while (acc >= stepSize) {
         if (count++ % every === 0) {
+          const { alpha, beta } = sim.command(sim);        // polled at the control rate only
           cpg.alpha = alpha; cpg.beta = beta; cpg.step(data.time);
-          cpg.apply(data.ctrl);                           // fresh view at every write
+          cpg.apply(data.ctrl);
           lanes = cpg.lanes();
         }
         mujoco.mj_step(model, data); acc -= stepSize; ran = true;
@@ -55,4 +57,6 @@ export async function loadSim(mujoco, base, name, { ctrlHz = 20, xml = 'mj_spec.
 
     dispose() { data.delete(); model.delete(); try { mujoco.FS.unlink(path); } catch {} },
   };
+
+  return sim;
 }

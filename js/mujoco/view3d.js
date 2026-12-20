@@ -21,9 +21,10 @@ export function createView(canvas, o = {}) {
   const controls = new OrbitControls(camera, canvas); controls.target.set(0, 0.1, 0); controls.enableDamping = true;
   scene.add(new THREE.AmbientLight(0xffffff, 0.7));
   const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(2, 4, 2); scene.add(sun);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ color: 0x2a3342, roughness: 0.85 }));
+  const groundSize = 100;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), new THREE.MeshStandardMaterial({ color: 0x2a3342, roughness: 0.85 }));
   ground.rotation.x = -Math.PI / 2; scene.add(ground);
-  const grid = new THREE.GridHelper(10, 50, 0x3a465a, 0x2a3342); grid.position.y = 0.001; scene.add(grid);
+  const grid = new THREE.GridHelper(groundSize, 5*groundSize, 0x3a465a, 0x2a3342); grid.position.y = 0.001; scene.add(grid);
 
   // colours from the page's CSS variables
   const COL = {};
@@ -69,8 +70,9 @@ export function createView(canvas, o = {}) {
       mesh.scale.set(2 * m.geom_size[g * 3], 2 * m.geom_size[g * 3 + 1], 2 * m.geom_size[g * 3 + 2]);
       mesh.matrixAutoUpdate = false; scene.add(mesh); meshes.push({ g, mesh });
     }
-    rootPos(lastRoot);
-  }
+    // recentre on the new robot, keeping the current orbit angle and zoom
+    rootPos(root); delta.copy(root).sub(lastRoot); delta.y = 0;
+    camera.position.add(delta); controls.target.add(delta); lastRoot.copy(root);  }
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -82,7 +84,7 @@ export function createView(canvas, o = {}) {
     rootPos(root); delta.copy(root).sub(lastRoot); delta.y = 0;
     camera.position.add(delta); controls.target.add(delta); lastRoot.copy(root);
     ground.position.set(root.x, 0, root.z);
-    grid.position.set(Math.round(root.x / STEP) * STEP, 0.001, Math.round(root.z / STEP) * STEP);
+    // grid.position.set(Math.round(root.x / STEP) * STEP, 0.001, Math.round(root.z / STEP) * STEP);
   }
 
   function syncGeoms() {
@@ -135,7 +137,7 @@ export function createView(canvas, o = {}) {
     if (readout) {
       const turn = Math.abs(wn) < deadzone ? 'straight' : (wn < 0 ? 'turning right ↻' : 'turning left ↺');
       const mv = Math.abs(vn) < deadzone ? 'stopped' : (vn > 0 ? 'forward' : 'reverse');
-      const txt = `speed ${vn.toFixed(2)} (${mv}) · ${turn}  [${vs.toFixed(3)} m/s, ${ws.toFixed(2)} rad/s]`;
+      const txt = `speed ${vn.toFixed(2)} (${mv}) · ${vs.toFixed(3)} m/s\nrotation: ${turn} · ${ws.toFixed(2)} rad/s`;
       if (txt !== lastTxt) { readout.textContent = txt; lastTxt = txt; }
     }
   }
