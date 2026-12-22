@@ -122,8 +122,9 @@ venue: "arXiv preprint"
 
   canvas { display: block; width: 100%; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
   [data-role="canvas3d"] { aspect-ratio: 1 / 1; }                                                        /* changed: was #mujocoCanvas */
-  [data-role="readout"] { font-family: ui-monospace, Menlo, monospace; font-size: .74rem; color: var(--muted);
-                          margin-top: .1rem; text-align: center; white-space: pre-line; line-height: 1.4; } /* changed: was .readout; smaller, two lines */
+  [data-role="readout"] { font-family: ui-monospace, Menlo, monospace; font-size: .74rem; color: var(--muted); margin-top: .1rem; text-align: center; white-space: pre-line; line-height: 1.4; } /* changed: was .readout; smaller, two lines */
+  [data-role="stats"] { margin: 0; font: .74rem/1.4 ui-monospace, Menlo, monospace; color: var(--muted); white-space: pre-wrap; }
+
   .robot-note { margin: 0; font-size: .9rem; color: var(--muted); min-height: 2.5em; }                   /* new */
   .curves-title { margin: 1rem 0 .3rem; font-size: 1rem; }                                               /* new */
   .curves-title span { font-weight: 400; color: var(--muted); font-size: .82rem; }                       /* new */
@@ -324,6 +325,7 @@ venue: "arXiv preprint"
         <div class="btn-group sim-controls" role="group" aria-label="Simulation">
           <button class="ctrl" data-role="pause" aria-pressed="false">⏸ Pause</button>
           <button data-role="reset">↺ Reset</button>
+          <button data-role="debug" aria-pressed="false">⚙ Debug</button>
         </div>
       </div>
 
@@ -335,6 +337,7 @@ venue: "arXiv preprint"
         <p class="robot-note" data-role="note"></p>
         <canvas data-role="canvas3d"></canvas>
         <div data-role="readout"></div>
+        <pre data-role="stats" hidden></pre>
       </div>
     </div>
 

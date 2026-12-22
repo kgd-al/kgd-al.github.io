@@ -27,22 +27,26 @@ export async function loadSim(mujoco, base, name,
   const data = new mujoco.MjData(model);
   mujoco.mj_forward(model, data);
 
+  model.opt.cone = 1;          // elliptic
+  model.opt.impratio = 10;
+
   const cpg = new SymABCpg(model, data, parseNpy(npy));
   const stepSize = model.opt.timestep;
   const every = Math.max(1, Math.round(1 / (ctrlHz * stepSize)));
-  let acc = 0, count = 0, lanes = null;
+  let acc = 0, count = 0, total = 0, lanes = null;
 
   const sim = {
     name, model, data, cpg, rootBody: model.jnt_bodyid[0], command,
 
     reset() {
       mujoco.mj_resetData(model, data); mujoco.mj_forward(model, data);
-      cpg.reset(data.time); acc = count = 0; lanes = null;
+      cpg.reset(data.time); acc = count = total = 0; lanes = null;
     },
 
     /** Advances physics by dt seconds. Returns the latest {L, R} lanes if any step ran, else null. */
     advance(dt) {
       acc += dt; let ran = false;
+      total++;
       while (acc >= stepSize) {
         if (count++ % every === 0) {
           const { alpha, beta } = sim.command(sim);        // polled at the control rate only
@@ -54,6 +58,7 @@ export async function loadSim(mujoco, base, name,
       }
       return ran ? lanes : null;
     },
+    get steps() { return total; },
 
     dispose() { data.delete(); model.delete(); try { mujoco.FS.unlink(path); } catch {} },
   };

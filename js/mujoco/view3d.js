@@ -15,7 +15,8 @@ export function createView(canvas, o = {}) {
   const W_ARC = 100 * Math.PI / 180, STEP = 0.2;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(1);
+  // renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x181c24);
   const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.01, 50); camera.position.set(0.6, 0.55, 0.75);
   const controls = new OrbitControls(camera, canvas); controls.target.set(0, 0.1, 0); controls.enableDamping = true;
@@ -142,6 +143,16 @@ export function createView(canvas, o = {}) {
     }
   }
 
+  const timings = { sync: 0, render: 0 };
+
+  function update(dt) {
+    resize(); if (!sim) return;
+    follow(); motion(dt);
+    const t0 = performance.now(); syncGeoms(); const t1 = performance.now();
+    controls.update(); renderer.render(scene, camera);
+    timings.sync = t1 - t0; timings.render = performance.now() - t1;
+  }
+
   function update(dt) {
     resize(); if (!sim) return;
     follow(); motion(dt); syncGeoms(); controls.update(); renderer.render(scene, camera);
@@ -149,5 +160,5 @@ export function createView(canvas, o = {}) {
 
   function dispose() { mq.removeEventListener('change', refreshColors); clearMeshes(); controls.dispose(); renderer.dispose(); }
 
-  return { setSim, update, refreshColors, dispose };
+  return { setSim, update, refreshColors, dispose, timings };
 }
