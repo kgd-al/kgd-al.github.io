@@ -1,0 +1,110 @@
+<mujoco model="Simple Flat World">
+  <compiler angle="radian"/>
+
+  <option timestep="0.01" integrator="implicitfast">
+    <flag filterparent="disable"/>
+  </option>
+
+  <visual>
+    <global azimuth="140" elevation="-20" offwidth="1280" offheight="960"/>
+    <quality shadowsize="8192"/>
+    <headlight diffuse="0.6 0.6 0.6" specular="0.9 0.9 0.9"/>
+    <map force="0.01"/>
+    <scale forcewidth="0.3" contactwidth="0.5" contactheight="0.2"/>
+    <rgba haze="0.15 0.25 0.35 1" force="1 0 0 1"/>
+  </visual>
+
+  <statistic extent="10" center="0 0 0"/>
+
+  <default>
+    <default class="apet1_main">
+      <joint limited="true" armature="1" damping="1"/>
+      <geom conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+    </default>
+  </default>
+
+  <custom>
+    <numeric name="apet1_init_qpos" size="15" data="0 0 0.55 1 0 0 0 0 1 0 -1 0 -1 0 1"/>
+    <numeric name="apet1_kgd-custom-xml-flag" size="1" data="1"/>
+    <numeric name="apet1_healthy_z_range" size="2" data="0.06 0.3"/>
+    <numeric name="apet1_abcpg_no_flip" size="1" data="1"/>
+  </custom>
+
+  <asset>
+    <texture type="skybox" colorspace="auto" name="skybox" builtin="flat" rgb1="0 0 0" rgb2="0 0 0" width="1024" height="6144"/>
+    <texture type="2d" colorspace="auto" name="floor" builtin="checker" rgb1="0.1 0.2 0.3" rgb2="0.2 0.3 0.4" width="600" height="600"/>
+    <material name="floor" texture="floor" texuniform="true" texrepeat="3 3"/>
+  </asset>
+
+  <worldbody>
+    <site pos="0 0 0"/>
+    <camera name="ortho-cam" pos="-5 0 5" quat="0.653281 0.270598 -0.270598 -0.653281" projection="orthographic" fovy="5"/>
+    <camera name="pretty-cam" pos="-0.015 -3.003 1.765" quat="0.868035 0.496497 -0.00124123 -0.00217007"/>
+    <light name="light" pos="0 1 1" dir="0 0 -1" type="directional" ambient="0.2 0.2 0.2" specular="0 0 0" mode="trackcom"/>
+    <body name="floor">
+      <geom name="floor" size="5 5 0.5" type="plane" material="floor"/>
+    </body>
+    <body name="apet1_world">
+      <joint type="free"/>
+      <camera name="apet1_tracking-cam" pos="0 0 0.561942" mode="trackcom"/>
+      <body name="apet1_core" pos="0 0 0.225">
+        <geom name="apet1_core" size="0.075" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+        <body name="apet1_front_left_leg">
+          <geom name="apet1_aux_1_geom" size="0.024 0.0424264" pos="0.03 0.03 0" quat="0.707107 0.5 -0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+          <body name="apet1_aux_1" pos="0.06 0.06 0">
+            <joint name="apet1_hip_1" pos="0 0 0" axis="0 0 1" limited="true" range="-0.523599 0.523599" armature="1" damping="1"/>
+            <geom name="apet1_left_leg_geom" size="0.024 0.0424264" pos="0.03 0.03 0" quat="0.707107 0.5 -0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+            <body pos="0.06 0.06 0">
+              <joint name="apet1_ankle_1" pos="0 0 0" axis="-0.707107 0.707107 0" ref="-0.872665" limited="true" range="-0.349066 0.349066" armature="1" damping="1"/>
+              <geom name="apet1_left_ankle_geom" size="0.024 0.0848528" pos="0.06 0.06 0" quat="0.707107 0.5 -0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+            </body>
+          </body>
+        </body>
+        <body name="apet1_front_right_leg">
+          <geom name="apet1_aux_2_geom" size="0.024 0.0424264" pos="-0.03 0.03 0" quat="0.707107 0.5 0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+          <body name="apet1_aux_2" pos="-0.06 0.06 0">
+            <joint name="apet1_hip_2" pos="0 0 0" axis="0 0 1" limited="true" range="-0.523599 0.523599" armature="1" damping="1"/>
+            <geom name="apet1_right_leg_geom" size="0.024 0.0424264" pos="-0.03 0.03 0" quat="0.707107 0.5 0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+            <body pos="-0.06 0.06 0">
+              <joint name="apet1_ankle_2" pos="0 0 0" axis="0.707107 0.707107 0" ref="0.872665" limited="true" range="-0.349066 0.349066" armature="1" damping="1"/>
+              <geom name="apet1_right_ankle_geom" size="0.024 0.0848528" pos="-0.06 0.06 0" quat="0.707107 0.5 0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+            </body>
+          </body>
+        </body>
+        <body name="apet1_back_leg">
+          <geom name="apet1_aux_3_geom" size="0.024 0.0424264" pos="-0.03 -0.03 0" quat="0.707107 -0.5 0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+          <body name="apet1_aux_3" pos="-0.06 -0.06 0">
+            <joint name="apet1_hip_3" pos="0 0 0" axis="0 0 1" limited="true" range="-0.523599 0.523599" armature="1" damping="1"/>
+            <geom name="apet1_back_leg_geom" size="0.024 0.0424264" pos="-0.03 -0.03 0" quat="0.707107 -0.5 0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+            <body pos="-0.06 -0.06 0">
+              <joint name="apet1_ankle_3" pos="0 0 0" axis="0.707107 -0.707107 0" ref="-0.872665" limited="true" range="-0.349066 0.349066" armature="1" damping="1"/>
+              <geom name="apet1_third_ankle_geom" size="0.024 0.0848528" pos="-0.06 -0.06 0" quat="0.707107 -0.5 0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+            </body>
+          </body>
+        </body>
+        <body name="apet1_right_back_leg">
+          <geom name="apet1_aux_4_geom" size="0.024 0.0424264" pos="0.03 -0.03 0" quat="0.707107 -0.5 -0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+          <body name="apet1_aux_4" pos="0.06 -0.06 0">
+            <joint name="apet1_hip_4" pos="0 0 0" axis="0 0 1" limited="true" range="-0.523599 0.523599" armature="1" damping="1"/>
+            <geom name="apet1_rightback_leg_geom" size="0.024 0.0424264" pos="0.03 -0.03 0" quat="0.707107 -0.5 -0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+            <body pos="0.06 -0.06 0">
+              <joint name="apet1_ankle_4" pos="0 0 0" axis="-0.707107 -0.707107 0" ref="0.872665" limited="true" range="-0.349066 0.349066" armature="1" damping="1"/>
+              <geom name="apet1_fourth_ankle_geom" size="0.024 0.0848528" pos="0.06 -0.06 0" quat="0.707107 -0.5 -0.5 0" type="capsule" conaffinity="0" friction="1 0.5 0.5" margin="0.01" density="5" rgba="0.8 0.6 0.4 1"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <general name="apet1_hip_4" joint="apet1_hip_4" ctrllimited="true" ctrlrange="-0.523599 0.523599" dyntype="filter" dynprm="0.02 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="30" biasprm="0 -30 -3"/>
+    <general name="apet1_ankle_4" joint="apet1_ankle_4" ctrllimited="true" ctrlrange="-0.349066 0.349066" dyntype="filter" dynprm="0.02 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="30" biasprm="0 -30 -3"/>
+    <general name="apet1_hip_1" joint="apet1_hip_1" ctrllimited="true" ctrlrange="-0.523599 0.523599" dyntype="filter" dynprm="0.02 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="30" biasprm="0 -30 -3"/>
+    <general name="apet1_ankle_1" joint="apet1_ankle_1" ctrllimited="true" ctrlrange="-0.349066 0.349066" dyntype="filter" dynprm="0.02 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="30" biasprm="0 -30 -3"/>
+    <general name="apet1_hip_2" joint="apet1_hip_2" ctrllimited="true" ctrlrange="-0.523599 0.523599" dyntype="filter" dynprm="0.02 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="30" biasprm="0 -30 -3"/>
+    <general name="apet1_ankle_2" joint="apet1_ankle_2" ctrllimited="true" ctrlrange="-0.349066 0.349066" dyntype="filter" dynprm="0.02 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="30" biasprm="0 -30 -3"/>
+    <general name="apet1_hip_3" joint="apet1_hip_3" ctrllimited="true" ctrlrange="-0.523599 0.523599" dyntype="filter" dynprm="0.02 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="30" biasprm="0 -30 -3"/>
+    <general name="apet1_ankle_3" joint="apet1_ankle_3" ctrllimited="true" ctrlrange="-0.349066 0.349066" dyntype="filter" dynprm="0.02 0 0 0 0 0 0 0 0 0" biastype="affine" gainprm="30" biasprm="0 -30 -3"/>
+  </actuator>
+</mujoco>

@@ -75,19 +75,19 @@ export async function mountRobotViewer(root, opts = {}) {
   // --- robots
   async function load(name) {
     const mine = ++token;
-    const next = await loadSim(mujoco, base, name, { ...opts, command: dispatch });
-    if (mine !== token) return next.dispose();                   // a newer selection superseded this one
+    const noteP = note
+      ? fetch(new URL(`${name}/details`, base), { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '')
+      : Promise.resolve('');
+    const [next, text] = await Promise.all([loadSim(mujoco, base, name, { ...opts, command: dispatch }), noteP]);
+    if (mine !== token) return next.dispose();
     sim?.dispose(); sim = next; view.setSim(sim);
-    if (win) win = newWindow();
-    const info = sim.cpg.laneInfo();
-    curves?.setLanes(info);
-    if (note) note.textContent = describe(name);
+    const info = sim.cpg.laneInfo(); curves?.setLanes(info);
+    if (note) note.textContent = text.trim();
+    if (win) win = newWindow();                       // only if you kept the debug stats
   }
-  const names = (await (await fetch(new URL('/papers/assets/hierarchical-cpg/robots/index.json', base), { cache: 'no-cache' })).json()).sort();
+  const names = (await (await fetch(new URL('/assets/apets/robots/index.json', base), { cache: 'no-cache' })).json()).sort();
   const select = q('robot');
   const note = q('note');
-  const notes = root.dataset.notes ? JSON.parse(root.dataset.notes) : [];
-  const describe = name => notes.find(([prefix]) => name.startsWith(prefix))?.[1] ?? '';
   select.replaceChildren(...names.map(n => new Option(n, n)));
   select.value = opts.robot ?? names[Math.floor(Math.random() * names.length)];  select.addEventListener('change', () => load(select.value));
   await load(select.value);
@@ -116,7 +116,7 @@ export async function mountRobotViewer(root, opts = {}) {
     if (!paused) {
       const lanes = sim.advance(dt);
       if (lanes) curves?.push(sim.data.time, lanes.L, lanes.R);
-      debugYaw(sim);
+      // debugYaw(sim);
     }
     const t1 = performance.now();
     view.update(dt);
