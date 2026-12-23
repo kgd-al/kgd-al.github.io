@@ -1,9 +1,42 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const GEOM_BOX = 6;
 const Y = new THREE.Vector3(0, 1, 0);
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+const T = { PLANE: 0, HFIELD: 1, SPHERE: 2, CAPSULE: 3, ELLIPSOID: 4, CYLINDER: 5, BOX: 6, MESH: 7 };
+const warned = new Set();
+
+// Geometry in Three's local axes (x = MJ x, y = MJ z, z = -MJ y). MuJoCo cylinders and capsules run along MJ z, i.e. Three's y.
+function makeGeometry(m, g) {
+  const s = [m.geom_size[g * 3], m.geom_size[g * 3 + 1], m.geom_size[g * 3 + 2]], type = m.geom_type[g];
+  switch (type) {
+    case T.SPHERE:    return { geometry: new THREE.SphereGeometry(s[0], 24, 16) };
+    case T.CAPSULE:   return { geometry: new THREE.CapsuleGeometry(s[0], 2 * s[1], 8, 16) };
+    case T.CYLINDER:  return { geometry: new THREE.CylinderGeometry(s[0], s[0], 2 * s[1], 24) };
+    case T.BOX:       return { geometry: new THREE.BoxGeometry(2 * s[0], 2 * s[2], 2 * s[1]) };
+    case T.ELLIPSOID: return { geometry: new THREE.SphereGeometry(1, 24, 16), scale: [s[0], s[2], s[1]] };
+    case T.MESH: {
+      const id = m.geom_dataid[g], va = m.mesh_vertadr[id], vn = m.mesh_vertnum[id], fa = m.mesh_faceadr[id], fn = m.mesh_facenum[id];
+      const src = m.mesh_vert.subarray(va * 3, (va + vn) * 3), pos = new Float32Array(src.length);
+      for (let i = 0; i < vn; i++) { pos[3 * i] = src[3 * i]; pos[3 * i + 1] = src[3 * i + 2]; pos[3 * i + 2] = -src[3 * i + 1]; }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geometry.setIndex(Array.from(m.mesh_face.subarray(fa * 3, (fa + fn) * 3)));
+      geometry.computeVertexNormals();
+      return { geometry };
+    }
+    default:                                              // plane is drawn by `ground`
+      if (type !== T.PLANE && !warned.has(type)) { warned.add(type); console.warn('view3d: unsupported geom type', type); }
+      return null;
+  }
+}
+
+function rgbaOf(m, g) {                                   // geom colour, or its material's if the geom has the default grey
+  const c = [0, 1, 2, 3].map(k => m.geom_rgba[g * 4 + k]), mat = m.geom_matid[g];
+  const isDefault = c[0] === 0.5 && c[1] === 0.5 && c[2] === 0.5 && c[3] === 1;
+  return mat >= 0 && isDefault ? [0, 1, 2, 3].map(k => m.mat_rgba[mat * 4 + k]) : c;
+}
 
 /**
  * Three.js view of a sim from mj.js: scene, follow camera, geom sync, motion helpers.
@@ -11,7 +44,7 @@ const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(
  * arrowLen, arcRadius (m), readout (element or null).
  */
 export function createView(canvas, o = {}) {
-  const { vRef = 0.1, wRef = 0.4, deadzone = 0.05, arrowStart = 0.25, arrowLen = 0.2, arcRadius = 0.5, readout = null } = o;
+  const { vRef = 0.25, wRef = 1.7, deadzone = 0.05, arrowStart = 0.25, arrowLen = 0.2, arcRadius = 0.5, readout = null } = o;
   const W_ARC = 100 * Math.PI / 180, STEP = 0.2;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -50,25 +83,26 @@ export function createView(canvas, o = {}) {
   let sim = null, meshes = [], vs = 0, ws = 0, lastTxt = '', W = 0, H = 0;
   const root = new THREE.Vector3(), lastRoot = new THREE.Vector3(), delta = new THREE.Vector3();
   const heading = new THREE.Vector3(), tan = new THREE.Vector3();
-  const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const toThree = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);   // MuJoCo Z-up -> Three Y-up
   const toThreeInv = toThree.clone().invert(), world = new THREE.Matrix4();
   const rootPos = out => { const q = sim.data.qpos; return out.set(q[0], q[2], -q[1]); };
 
-  function clearMeshes() { for (const { mesh } of meshes) { scene.remove(mesh); mesh.material.dispose(); } meshes = []; }
+  function clearMeshes() {
+    for (const { mesh } of meshes) { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); }
+    meshes = [];
+  }
 
   function setSim(s) {
     clearMeshes(); sim = s; vs = ws = 0;
     if (!s) return;
     const m = s.model;
     for (let g = 0; g < m.ngeom; g++) {
-      if (m.geom_type[g] !== GEOM_BOX) continue;               // plane is drawn by `ground`
-      const a = m.geom_rgba[g * 4 + 3];
-      const mesh = new THREE.Mesh(unitBox, new THREE.MeshStandardMaterial({
-        color: new THREE.Color(m.geom_rgba[g * 4], m.geom_rgba[g * 4 + 1], m.geom_rgba[g * 4 + 2]),
-        transparent: a < 1, opacity: a, roughness: 0.5,
-      }));
-      mesh.scale.set(2 * m.geom_size[g * 3], 2 * m.geom_size[g * 3 + 1], 2 * m.geom_size[g * 3 + 2]);
+      if (m.geom_group[g] > 2) continue;                      // MuJoCo's viewer hides groups 3+ (collision duplicates)
+      const made = makeGeometry(m, g); if (!made) continue;
+      const [r, gr, b, a] = rgbaOf(m, g);
+      const mesh = new THREE.Mesh(made.geometry, new THREE.MeshStandardMaterial({
+        color: new THREE.Color(r, gr, b), transparent: a < 1, opacity: a, roughness: 0.5 }));
+      mesh.scale.set(...(made.scale ?? [1, 1, 1]));
       mesh.matrixAutoUpdate = false; scene.add(mesh); meshes.push({ g, mesh });
     }
     // recentre on the new robot, keeping the current orbit angle and zoom
@@ -99,14 +133,33 @@ export function createView(canvas, o = {}) {
     }
   }
 
+  const WINDOW = 5; // averaging period, seconds of sim time
+  let samples = [], prevT = 0, prevSim = null;
+
+  function windowAverage(t, v, w) {
+    if (sim !== prevSim || t < prevT) {          // new robot or reset
+      samples = []; prevSim = sim; prevT = t;
+    }
+    if (t > prevT) {                             // nothing added while paused
+      samples.push({ t, h: t - prevT, v, w });
+      prevT = t;
+    }
+    while (samples.length && samples[0].t <= t - WINDOW) samples.shift();
+
+    let sv = 0, sw = 0, T = 0;
+    for (const s of samples) { sv += s.v * s.h; sw += s.w * s.h; T += s.h; }
+    return T ? [sv / T, sw / T] : [0, 0];
+  }
+
   function motion(dt) {
     const R = sim.data.xmat, qv = sim.data.qvel, b = 9 * sim.rootBody;
     let hx = R[b], hy = R[b + 3]; const hn = Math.hypot(hx, hy) || 1; hx /= hn; hy /= hn;
     heading.set(hx, 0, -hy);
     const v = qv[0] * hx + qv[1] * hy;                                         // world-frame linear velocity
     const w = R[b + 6] * qv[3] + R[b + 7] * qv[4] + R[b + 8] * qv[5];          // body-frame angular velocity -> world z
-    const k = 1 - Math.exp(-dt / 0.5);
-    vs += (v - vs) * k; ws += (w - ws) * k;
+    // const k = 1 - Math.exp(-dt / 0.5);
+    // vs += (v - vs) * k; ws += (w - ws) * k;
+    [vs, ws] = windowAverage(sim.data.time, v, w);
     const vn = Math.max(-1.2, Math.min(1.2, vs / vRef)), wn = Math.max(-1, Math.min(1, ws / wRef));
 
     headingArrow.position.set(root.x, root.y + 0.12, root.z);
@@ -138,7 +191,7 @@ export function createView(canvas, o = {}) {
     if (readout) {
       const turn = Math.abs(wn) < deadzone ? 'straight' : (wn < 0 ? 'turning right ↻' : 'turning left ↺');
       const mv = Math.abs(vn) < deadzone ? 'stopped' : (vn > 0 ? 'forward' : 'reverse');
-      const txt = `speed ${vn.toFixed(2)} (${mv}) · ${vs.toFixed(3)} m/s\nrotation: ${turn} · ${ws.toFixed(2)} rad/s`;
+      const txt = `speed: ${(100 * vs).toFixed(3)} cm/s (${mv})\nrotation: ${turn} · ${ws.toFixed(2)} rad/s`;
       if (txt !== lastTxt) { readout.textContent = txt; lastTxt = txt; }
     }
   }
