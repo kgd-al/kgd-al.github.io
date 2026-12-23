@@ -106,11 +106,28 @@ venue: "arXiv preprint"
   .how-to h3 { margin: 0 0 .25rem; font-size: 1rem; }                                                    /* new */
   .how-to p { margin: 0 0 .5rem; font-size: .93rem; }                                                    /* new */
   .robot-pick { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; }
-  .robot-pick select { font-weight: 400; }
+  .robot-row { display: flex; gap: .5rem; }
+  .robot-row select { flex: 1; min-width: 0; font-weight: 400; }
+  .robot-row button { flex: none; width: auto; margin: 0; }
   .btn-group { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; }                                  /* changed: replaces .presets box rules */
   .btn-group button { padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); font-size: .88rem; } /* changed: covers presets, stop, pause, reset */
   .btn-group button:hover { border-color: var(--accent); color: var(--accent); }
   .sim-controls { padding-top: .5rem; border-top: 1px solid var(--border); }                             /* new */
+
+  .robot-row button[data-role="random"] {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+  .robot-row select[data-role="robot"] {
+    font: inherit;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: .25rem .6rem;
+    font-weight: 400;        /* otherwise it inherits the title's 600 */
+    color: inherit;
+    background: transparent;
+  }
 
   .howto { margin: 0 0 .8rem; padding-left: 1.1rem; font-size: .93rem; }
   .howto li { margin: .25rem 0; }
@@ -327,9 +344,13 @@ venue: "arXiv preprint"
 
       <!-- right: robot and simulation -->
       <div class="ex-side">
-        <label class="robot-pick">Choose a robot
-          <select data-role="robot"></select>
-        </label>
+        <div class="robot-pick">
+          <span>Select a robot</span>
+          <div class="robot-row btn-group">
+            <button type="button" data-role="random" title="Random robot" aria-label="Random robot" class="sim-controls">🎲</button>
+            <select data-role="robot" aria-label="Robot"></select>
+          </div>
+        </div>
         <p class="robot-note" data-role="note"></p>
         <canvas data-role="canvas3d"></canvas>
         <div data-role="readout"></div>

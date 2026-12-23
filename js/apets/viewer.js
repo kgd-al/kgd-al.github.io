@@ -103,8 +103,24 @@ export async function mountRobotViewer(root, opts = {}) {
     const select = q('robot');
     const note = q('note');
     select.replaceChildren(...names.map(n => new Option(n, n)));
-    select.value = opts.robot ?? names[Math.floor(Math.random() * names.length)];  select.addEventListener('change', () => load(select.value));
-    await load(select.value);
+
+    const STORE = 'apets.robot';
+    const pick = list => list[Math.floor(Math.random() * list.length)];
+    const choose = name => {
+      select.value = name;
+      try { localStorage.setItem(STORE, name); } catch {}      // storage can be blocked
+      return load(name);
+    };
+
+    select.addEventListener('change', () => choose(select.value));
+    q('random')?.addEventListener('click', () => {
+      const others = names.filter(n => n !== select.value);    // never re-pick the current one
+      if (others.length) choose(pick(others));
+    });
+
+    let saved = null;
+    try { saved = localStorage.getItem(STORE); } catch {}
+    await choose(names.includes(saved) ? saved : opts.robot ?? pick(names));
 
     let dbg = { name: null, t: 0, yaw: 0 };
     function debugYaw(sim) {
