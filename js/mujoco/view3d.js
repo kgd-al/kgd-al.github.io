@@ -44,7 +44,7 @@ function rgbaOf(m, g) {                                   // geom colour, or its
  * arrowLen, arcRadius (m), readout (element or null).
  */
 export function createView(canvas, o = {}) {
-  const { vRef = 0.25, wRef = 1.7, deadzone = 0.05, arrowStart = 0.25, arrowLen = 0.2, arcRadius = 0.5, readout = null } = o;
+  const { vRef = 0.25, wRef = 0.85, deadzone = 0.05, arrowStart = 0.25, arrowLen = 0.2, arcRadius = 0.5, readout = null } = o;
   const W_ARC = 100 * Math.PI / 180, STEP = 0.2;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });

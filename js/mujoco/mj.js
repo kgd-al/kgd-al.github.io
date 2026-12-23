@@ -7,23 +7,51 @@ let mujocoPromise, uid = 0;
 export function loadMujoco() {
   return mujocoPromise ??= loadMujocoModule().then(m => { try { m.FS.mkdir('/working'); } catch {} return m; });
 }
+// Fetches the meshes named in an MJCF, relative to the XML's URL and its meshdir.
+async function fetchMeshes(xmlText, xmlUrl, get) {
+  const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+  let dir = doc.querySelector('compiler[meshdir]')?.getAttribute('meshdir') ?? '';
+  if (dir && !dir.endsWith('/')) dir += '/';
 
-/**
- * Loads <base>/<name>/{mj_spec.xml, weights.npy}. Owns model, data and controller.
- * No DOM, no Three.js: reusable anywhere.
- */
+  const files = new Set([...doc.querySelectorAll('asset > mesh[file]')].map(m => m.getAttribute('file')));
+  return Promise.all([...files].map(async file => {
+    const url = new URL(dir + file, xmlUrl);
+    return { url, bytes: new Uint8Array(await get(url, 'arrayBuffer')) };
+  }));
+}
+
+// Mirrors the site's paths in the virtual FS so that meshdir resolves unchanged.
+// Synchronous on purpose: concurrent loads cannot delete each other's files.
+function compileModel(mujoco, xmlText, xmlUrl, meshes) {
+  const written = [];
+  const write = (url, content) => {
+    const path = '/working' + url.pathname;
+    mujoco.FS.mkdirTree(path.slice(0, path.lastIndexOf('/')));
+    mujoco.FS.writeFile(path, content);
+    written.push(path);
+    return path;
+  };
+  try {
+    meshes.forEach(m => write(m.url, m.bytes));
+    // unique name: several viewers may load at once
+    return mujoco.MjModel.mj_loadXML(write(new URL(`robot_${uid++}.xml`, xmlUrl), xmlText));
+  } finally {
+    written.forEach(path => mujoco.FS.unlink(path));     // the compiled model keeps its own copy
+  }
+}
+
 export async function loadSim(mujoco, base, name,
                               { ctrlHz = 20, xml = 'mj_spec.xml', weights = 'weights.npy', command = () => ({ alpha: 0, beta: 1 }) } = {}) {
-  const get = async (file, kind) => {
-    const r = await fetch(new URL(`${name}/${file}`, base), { cache: 'no-cache' });
+  const get = async (url, kind) => {
+    const r = await fetch(url, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${r.status} ${r.url}`);
     return r[kind]();
   };
-  const [xmlText, npy] = await Promise.all([get(xml, 'text'), get(weights, 'arrayBuffer')]);
+  const xmlUrl = new URL(`${name}/${xml}`, base);
+  const [xmlText, npy] = await Promise.all([get(xmlUrl, 'text'), get(new URL(`${name}/${weights}`, base), 'arrayBuffer')]);
+  const meshes = await fetchMeshes(xmlText, xmlUrl, get);
 
-  const path = `/working/robot_${uid++}.xml`;            // unique: several viewers may load at once
-  mujoco.FS.writeFile(path, xmlText);
-  const model = mujoco.MjModel.mj_loadXML(path);
+  const model = compileModel(mujoco, xmlText, xmlUrl, meshes);
   const data = new mujoco.MjData(model);
   mujoco.mj_forward(model, data);
 
@@ -58,9 +86,9 @@ export async function loadSim(mujoco, base, name,
       }
       return ran ? lanes : null;
     },
-    get steps() { return total; },
+    get steps() { return count; },
 
-    dispose() { data.delete(); model.delete(); try { mujoco.FS.unlink(path); } catch {} },
+    dispose() { data.delete(); model.delete(); },
   };
 
   return sim;

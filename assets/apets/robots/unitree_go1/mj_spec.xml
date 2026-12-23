@@ -1,5 +1,5 @@
 <mujoco model="Simple Flat World">
-  <compiler angle="radian" meshdir="/home/kgd/.cache/mujoco_menagerie/models/unitree_go1-4457a836cc377ad4/assets/"/>
+  <compiler angle="radian" meshdir="../../../meshes/unitree_go1/"/>
 
   <option impratio="100" integrator="implicitfast" cone="elliptic">
     <flag filterparent="disable"/>
