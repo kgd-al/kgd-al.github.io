@@ -6,7 +6,7 @@
 {%- for _page in pages -%}
 {%- assign sub_path = _page.path | remove: page_path | remove: "src/" | remove: ".md" -%}
 {%- if _page.path contains page_path -%}
-{%- if sub_path contains "/" -%}
+{%- if sub_path contains "/" or _page.overview == false -%}
 {%- continue -%}
 {%- endif -%}
 {% assign desc = _page.content | strip_html | newline_to_br | strip_newlines | split: "<br /><br />" %}

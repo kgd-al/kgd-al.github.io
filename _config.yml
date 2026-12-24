@@ -103,6 +103,7 @@ defaults:
 exclude:
   - src/research/ # Symlinks. Do not re-generate
   - src/projects/ #
+  - src/demos/ #
   - .idea
   - .sass-cache/
   - .jekyll-cache/

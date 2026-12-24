@@ -2,8 +2,9 @@
 layout: null
 title: "Hierarchical CPGs for Zero-Shot Multi-Task Transfer"
 full_title: "Hierarchical Central Pattern Generators for Zero-Shot Multi-Task Transfer of Evolved Morphologies and Controllers"
+label: "Hierarchical CPGs"
 description: "Evolved robots trained only to walk forward, reused as-is for many tasks, in simulation and on hardware."
-image: /papers//papers/hierarchical-cpg/system.png
+image: /papers/hierarchical-cpg/system.png
 date: 2026-12-01   # arXiv 2612.14470 (December 2026): adjust to the exact date if you like
 venue: "arXiv preprint"
 ---
@@ -81,14 +82,6 @@ venue: "arXiv preprint"
   .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: .6rem .8rem; }
   .stat b { display: block; font-size: 1.5rem; line-height: 1.15; color: var(--accent); }
   .stat span { font-size: .85rem; color: var(--muted); line-height: 1.3; display: block; }
-
-  .sitebar { display: flex; gap: 1.2rem; align-items: center; padding: .5rem 1rem;
-             background: var(--bg); border-bottom: 1px solid var(--border); font-size: .92rem; position: sticky; top: 0; z-index: 10; }
-  .sitebar a { color: var(--muted); text-decoration: none; }
-  .sitebar a:hover { color: var(--accent); }
-  .sitebar a { flex: none; }
-  .sitebar-title { color: var(--fg); font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  section[id] { scroll-margin-top: 3.5rem; }
 
   /* ---------- alpha/beta explainer ---------- */
   .explainer { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
@@ -201,10 +194,7 @@ venue: "arXiv preprint"
 {% include cache_buster.html %}
 </head>
 <body>
-<nav class="sitebar" aria-label="Site">
-  <a href="{{ '/' | relative_url }}">← {{ site.title }}</a>
-  <span class="sitebar-title" aria-current="page">{{ page.title }}</span>
-</nav>
+{% include paper_breadcrumb.html %}
 <main>
 
 <header>

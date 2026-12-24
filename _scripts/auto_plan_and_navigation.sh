@@ -30,6 +30,29 @@ _find(){
     | sort -g | cut -d ' ' -f 2-
 }
 
+# value of a key, read from the front matter only
+_front(){ sed -n '2,/^---/ s/^'"$1"': *//p' "$2" | tr -d '"'; }
+
+add_papers(){
+    local indent=$(printf "$I%.0s" $(seq $1))
+    local file name
+
+    echo "${indent}submenu:" >> $nav
+    echo >> $nav
+
+    for file in papers/*/paper.html
+    do
+        name=$(_front label $file)
+        [ -z "$name" ] && name=$(_front title $file)
+
+        echo "$indent- name: \"$name\"" >> $nav
+        echo "$indent  link: /$file" >> $nav
+        echo >> $nav
+
+        echo "$indent* [$name](/$file)" >> $plan
+    done
+}
+
 process(){
     local folder=$1
     local depth=$2
@@ -76,6 +99,11 @@ process(){
                 echo >> $nav
 
                 process $subfolder $((depth+1))
+            fi
+
+            if [ "$file" == "$sources/research/papers.md" ]
+            then
+                add_papers $((depth+1))
             fi
         else
             echo "* [$name]($link)" >> $plan_hidden
