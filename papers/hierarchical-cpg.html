@@ -89,7 +89,6 @@ venue: "arXiv preprint"
   .sitebar a { flex: none; }
   .sitebar-title { color: var(--fg); font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   section[id] { scroll-margin-top: 3.5rem; }
-  .vtabs { top: 3.5rem; }
 
   /* ---------- alpha/beta explainer ---------- */
   .explainer { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
@@ -157,7 +156,7 @@ venue: "arXiv preprint"
 
   /* ---------- task explorer ---------- */
   .explorer { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1rem; align-items: start; }
-  .vtabs { display: flex; flex-direction: column; gap: .25rem; position: sticky; top: .75rem; }
+  .vtabs { display: flex; flex-direction: column; gap: .25rem; position: sticky; top: 3.5rem; }
   .vtabs .grp { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: .7rem 0 .15rem .4rem; }
   .vtabs .grp:first-child { margin-top: 0; }
   .vtabs button { text-align: left; padding: .45rem .7rem; border: 1px solid transparent; border-radius: 8px; background: transparent; font-size: .93rem; }
@@ -295,7 +294,7 @@ venue: "arXiv preprint"
 <section id="alphabeta">
   <h2>Play with the αβ-CPG</h2>
   <p>
-    One gait, designed only for walking forward, steered by two numbers. Drag the sliders and watch the control signals alter the hinges
+    One gait, designed only for walking forward, steered by two numbers. Drag the sliders and watch how the control signals alter the hinge
     targets, and the overall motion in MuJoCo.
   </p>
 
@@ -323,7 +322,7 @@ venue: "arXiv preprint"
           <p>Drag the sliders or pick a preset and watch the gait change. Drag the view to orbit and scroll to zoom; the camera follows the robot.</p>
           <ul class="howto">
             <li><b>α</b> mutes the hinges on one side, so the robot turns toward that side.</li>
-            <li><b>β</b> is the amplitude of every hinge; below zero the swing hinges flip and the same gait walks backwards.</li>
+            <li><b>β</b> is the amplitude of every hinge; below zero the swing hinges flip and the same gait walks backwards (on some body/brain pairs).</li>
           </ul>
         </div>
 
@@ -347,7 +346,7 @@ venue: "arXiv preprint"
         <div class="robot-pick">
           <span>Select a robot</span>
           <div class="robot-row btn-group">
-            <button type="button" data-role="random" title="Random robot" aria-label="Random robot" class="sim-controls">🎲</button>
+            <button type="button" data-role="random" title="Random robot" aria-label="Random robot">🎲</button>
             <select data-role="robot" aria-label="Robot"></select>
           </div>
         </div>
@@ -364,8 +363,7 @@ venue: "arXiv preprint"
     <p class="legend" data-role="legend" aria-hidden="true"></p>
 
     <p class="caption">
-      Dynamics of an evolved controller. By construction, they are symmetric, so left and right hinges have similar base dynamics but respond individually to α.
-      Convention here: α &gt; 0 mutes the right side (turn right, clockwise seen from above).
+      Dynamics of an evolved controller. By construction, its signals are symmetric, so left and right hinges share the same base dynamics but respond individually to α.
     </p>
   </div>
 </section>
@@ -467,9 +465,9 @@ venue: "arXiv preprint"
 </main>
 
 <footer>
-  This page, including its layout and the interactive αβ-CPG and task-explorer widgets, was drafted with Claude Sonnet 5.5
+  This page, including its layout and the interactive αβ-CPG and task-explorer widgets, was drafted with the help of Claude
   (Anthropic) in December 2026. Text, figures and results are taken from the paper (arXiv:2612.14470); the arXiv version is authoritative.
-  The αβ-CPG demo uses an illustrative four-motor robot and a generic gait, not the evolved controllers.
+  The αβ-CPG demo is a live MuJoCo simulation running in your browser with evolved controllers; it is illustrative and not a source of the reported results.
 </footer>
 
 <script>
@@ -624,7 +622,7 @@ venue: "arXiv preprint"
       img.replaceWith(box);
     });
     fig.appendChild(img);
-    fig.appendChild(el("figcaption", null, "Task layouts from the paper. Path following: (a–e), fetch (f), obstacles (g), carrying (h), parking (i)."));
+    fig.appendChild(el("figcaption", null, "Task layouts from the paper. Path following (a–e), fetch (f), obstacles (g), carrying (h), parking (i)."));
     panel.appendChild(fig);
 
     panel.appendChild(el("p", "caption", "Open a task:"));
@@ -704,13 +702,6 @@ venue: "arXiv preprint"
 })();
 </script>
 
-<script type="module">
-  import loadMujoco from '@mujoco/mujoco';
-  import * as THREE from 'three';
-  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-  const mujoco = await loadMujoco();
-</script>
 <script type="module">
   import '{{ "/js/apets/boot.js" | relative_url }}';
 </script>
