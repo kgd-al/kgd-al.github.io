@@ -101,6 +101,8 @@ defaults:
 #
 
 exclude:
+  - site.sh
+  - README
   - src/research/ # Symlinks. Do not re-generate
   - src/projects/ #
   - src/demos/ #

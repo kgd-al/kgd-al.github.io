@@ -1,5 +1,51 @@
 This file is mostly to help myself remember what to install on a fresh machine. If it helps you though, cheers!
 
+Daily use
+---------
+
+Everything goes through `./site.sh`; run it without arguments to list the commands.
+Commands can be chained:
+
+> ./site.sh nav serve
+> ./site.sh new-demo my-demo nav serve
+> ./site.sh deploy "Commit message"
+
+Layout
+------
+
+    src/          top-level pages; src/research, src/projects and src/demos
+                  are links to the folders of the same name
+    research/     research pages (research/papers.md is the Papers menu entry)
+    projects/     project pages
+    demos/        demo pages, images in demos/<foo>/
+    papers/       one folder per showcased paper, containing paper.html
+    _includes/    shared fragments
+    _scripts/     what site.sh calls
+    _CV/          LaTeX sources of the CV and bibliography
+    */__generated generated files: do not edit by hand
+
+Navigation
+----------
+
+The menu is read from _data/__generated/navigation.yml, written by
+_scripts/auto_plan_and_navigation.sh. Run `./site.sh nav` after adding, moving
+or renaming a page, and commit the result: GitHub only runs `jekyll build`.
+
+A page src/foo.md gets the pages of src/foo/ as its submenu. Papers are the
+exception: they are listed from papers/*/paper.html.
+
+Front matter used: title, label (menu text), order, permalink,
+hidden: true (site plan only), navigation: false (not listed at all).
+
+A new linked folder also needs `src/<name>/` under `exclude:` in _config.yml,
+otherwise Jekyll builds its pages twice.
+
+Adding a page
+-------------
+
+Paper: `./site.sh new-paper <slug>`, edit papers/<slug>/paper.html, add preview.png.
+Demo:  `./site.sh new-demo <slug>`, edit demos/<slug>.md and _includes/<slug>.html.
+
 Installing dependencies
 -----------------------
 
