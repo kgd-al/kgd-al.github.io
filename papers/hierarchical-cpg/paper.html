@@ -3,7 +3,7 @@ layout: null
 title: "Hierarchical CPGs for Zero-Shot Multi-Task Transfer"
 full_title: "Hierarchical Central Pattern Generators for Zero-Shot Multi-Task Transfer of Evolved Morphologies and Controllers"
 description: "Evolved robots trained only to walk forward, reused as-is for many tasks, in simulation and on hardware."
-image: /papers/assets/hierarchical-cpg/system.png
+image: /papers//papers/hierarchical-cpg/system.png
 date: 2026-12-01   # arXiv 2612.14470 (December 2026): adjust to the exact date if you like
 venue: "arXiv preprint"
 ---
@@ -273,8 +273,8 @@ venue: "arXiv preprint"
 <section>
   <h2>Approach</h2>
   <figure>
-    <a class="zoom" href="assets/hierarchical-cpg/system.png" title="Click to enlarge">
-      <img src="assets/hierarchical-cpg/system.png" alt="Overview of the evolutionary training and subsequent deployment" loading="lazy">
+    <a class="zoom" href="/papers/hierarchical-cpg/system.png" title="Click to enlarge">
+      <img src="/papers/hierarchical-cpg/system.png" alt="Overview of the evolutionary training and subsequent deployment" loading="lazy">
     </a>
     <figcaption>
       Morphologies and CPG controllers are co-evolved on a simple forward-locomotion task. Afterwards they are reused
@@ -385,8 +385,8 @@ venue: "arXiv preprint"
   <h2>Results</h2>
    <div class="results-grid">
   <figure>
-    <a class="zoom" href="assets/hierarchical-cpg/results-zero-shot.png" title="Click to enlarge">
-      <img src="assets/hierarchical-cpg/results-zero-shot.png" alt="Zero-shot transfer performance of evolved robots" loading="lazy">
+    <a class="zoom" href="/papers/hierarchical-cpg/results-zero-shot.png" title="Click to enlarge">
+      <img src="/papers/hierarchical-cpg/results-zero-shot.png" alt="Zero-shot transfer performance of evolved robots" loading="lazy">
     </a>
     <figcaption>
       Zero-shot performance of evolved robots. Nine out of ten replicates succeed in most tasks; parking and, to an extent,
@@ -394,20 +394,20 @@ venue: "arXiv preprint"
     </figcaption>
   </figure>
   <figure>
-    <a class="zoom" href="assets/hierarchical-cpg/results-symmetry.png" title="Click to enlarge">
-      <img src="assets/hierarchical-cpg/results-symmetry.png" alt="Symmetry ablation" loading="lazy">
+    <a class="zoom" href="/papers/hierarchical-cpg/results-symmetry.png" title="Click to enlarge">
+      <img src="/papers/hierarchical-cpg/results-symmetry.png" alt="Symmetry ablation" loading="lazy">
     </a>
     <figcaption>Symmetry ablation. Morphological symmetry is critical for controllability; behavioural symmetry matters much less.</figcaption>
   </figure>
   <figure>
-    <a class="zoom" href="assets/hierarchical-cpg/results-training.png" title="Click to enlarge">
-      <img src="assets/hierarchical-cpg/results-training.png" alt="Impact of training type" loading="lazy">
+    <a class="zoom" href="/papers/hierarchical-cpg/results-training.png" title="Click to enlarge">
+      <img src="/papers/hierarchical-cpg/results-training.png" alt="Impact of training type" loading="lazy">
     </a>
     <figcaption>Training type. Forward-locomotion training performs at least as well as direction- or compliance-based training, at a fraction of the computational cost.</figcaption>
   </figure>
   <figure>
-    <a class="zoom" href="assets/hierarchical-cpg/results-fixed.png" title="Click to enlarge">
-      <img src="assets/hierarchical-cpg/results-fixed.png" alt="Fixed morphologies" loading="lazy">
+    <a class="zoom" href="/papers/hierarchical-cpg/results-fixed.png" title="Click to enlarge">
+      <img src="/papers/hierarchical-cpg/results-fixed.png" alt="Fixed morphologies" loading="lazy">
     </a>
     <figcaption>Fixed morphologies (Ariel ant and spider, Gymnasium ant, Unitree Go1) with only the CPG optimised.</figcaption>
   </figure>
@@ -487,7 +487,7 @@ venue: "arXiv preprint"
 
 /* =====================================================================
    Task explorer
-   Media convention: assets/hierarchical-cpg/tasks/<id>-success.gif and <id>-failure.gif
+   Media convention: /papers/hierarchical-cpg/tasks/<id>-success.gif and <id>-failure.gif
    (missing files show a placeholder with the expected path)
    ===================================================================== */
 (function () {
@@ -602,7 +602,7 @@ venue: "arXiv preprint"
     const ok = kind === "ok";
     const d = el("div", "case " + kind);
     d.appendChild(el("div", "tag", ok ? "✓ Success" : "✗ Failure"));
-    d.appendChild(media(`assets/hierarchical-cpg/tasks/${t.id}-${ok ? "success" : "failure"}.gif`,
+    d.appendChild(media(`/papers/hierarchical-cpg/tasks/${t.id}-${ok ? "success" : "failure"}.gif`,
                         `${t.label}: ${ok ? "success" : "failure"} example`));
     d.appendChild(el("p", null, ok ? t.okNote : t.badNote));
     return d;
@@ -615,10 +615,10 @@ venue: "arXiv preprint"
     const fig = el("figure");
     fig.style.marginTop = "0";
     const img = document.createElement("img");
-    img.src = "assets/hierarchical-cpg/tasks.png"; img.alt = "The nine zero-shot benchmark tasks, with legend"; img.loading = "lazy";
+    img.src = "/papers/hierarchical-cpg/tasks.png"; img.alt = "The nine zero-shot benchmark tasks, with legend"; img.loading = "lazy";
     img.addEventListener("error", () => {
       const box = el("div", "media"); box.style.aspectRatio = "16 / 6";
-      box.appendChild(el("div", "ph", "assets/hierarchical-cpg/tasks.png"));
+      box.appendChild(el("div", "ph", "/papers/hierarchical-cpg/tasks.png"));
       img.replaceWith(box);
     });
     fig.appendChild(img);
@@ -631,7 +631,7 @@ venue: "arXiv preprint"
       const i = ENTRIES.indexOf(t);
       const b = el("button", "tile");
       b.type = "button";
-      b.appendChild(media(`assets/hierarchical-cpg/tasks/${t.id}-success.gif`, t.label, t.label));
+      b.appendChild(media(`/papers/hierarchical-cpg/tasks/${t.id}-success.gif`, t.label, t.label));
       const lab = el("div", "t", t.label);
       lab.appendChild(el("small", null, t.group));
       b.appendChild(lab);
