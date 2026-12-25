@@ -4,6 +4,28 @@ set -euo pipefail
 
 die(){ echo "$*" >&2; exit 1; }
 
+# create <folder> <file name> <extra front matter> <body>
+create(){
+  local dir=$1/$slug
+  page=$dir/$2
+  for f in "$dir" "$dir.md" "$dir.html"; do
+    [ -e "$f" ] && die "$f already exists"
+  done
+  mkdir -p "$dir"
+  cat > "$page" <<PAGE
+---
+title: "$title"
+label: "$title"
+description: "TODO one-sentence summary"
+# image: /$dir/preview.png
+$3
+---
+$4
+PAGE
+  echo "Created $page"
+  echo "Next: fill in the TODOs; for a thumbnail, add $dir/preview.png and uncomment 'image:'"
+}
+
 [ $# -eq 2 ] || die "Usage: $0 <paper|demo> <slug>"
 kind=$1 slug=$2
 [[ $slug =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || die "Slug must look like 'my-new-page'"
@@ -11,22 +33,12 @@ title=$(tr '-' ' ' <<< "$slug" | sed 's/\b./\u&/g')
 
 case $kind in
 paper)
-  dir=papers/$slug
-  page=$dir/index.html
-  [ -e "$dir" ] && die "$dir already exists"
   [ -f _includes/paper_breadcrumb.html ] || die "Missing _includes/paper_breadcrumb.html"
-  mkdir -p "$dir"
-  cat > "$dir/index.html" <<PAGE
----
-layout: null
-title: "$title"
-label: "$title"
-full_title: "$title"
-description: "TODO one-sentence summary"
-image: /papers/$slug/preview.png
+  front="layout: null
+full_title: \"$title\"
 date: $(date +%F)
-venue: "TODO"
----
+venue: \"TODO\""
+  body=$(cat <<'HTML'
 <!doctype html>
 <html lang="en">
 <head>
@@ -35,7 +47,7 @@ venue: "TODO"
 <title>{{ page.title | escape }}</title>
 <meta name="description" content="{{ page.description | escape }}">
 <meta property="og:title" content="{{ page.full_title | escape }}">
-<meta property="og:image" content="{{ page.image | absolute_url }}">
+{% if page.image %}<meta property="og:image" content="{{ page.image | absolute_url }}">{% endif %}
 <style>
   :root { color-scheme: light dark; }
   body { margin: 0; font: 17px/1.6 system-ui, sans-serif; }
@@ -51,32 +63,16 @@ venue: "TODO"
 </main>
 </body>
 </html>
-PAGE
-  echo "Created $dir/index.html"
-  echo "Next: fill in the TODOs and add $dir/preview.png"
+HTML
+)
+  create papers index.html "$front" "$body"
   ;;
 demo)
-  dir=demos/$slug
-  page=$dir/index.md
   [ -f src/demos.md ] || die "Missing src/demos.md"
-  for f in "$dir" "$dir.md"; do
-    [ -e "$f" ] && die "$f already exists"
-  done
-  mkdir -p "$dir"
-  cat > "$page" <<PAGE
----
-title: "$title"
-label: "$title"
-layout: page
+  front="layout: page
 order: 10
-permalink: /$slug
-description: "TODO one-sentence summary"
-# image: /demos/$slug/preview.png
----
-
-PAGE
-  echo "Created $page"
-  echo "Next: fill in the TODO and write the demo; for a thumbnail, add $dir/preview.png and uncomment 'image:'"
+permalink: /$slug"
+  create demos index.md "$front" ""
   ;;
 *)
   die "Unknown kind: $kind"
@@ -84,4 +80,4 @@ PAGE
 esac
 echo "Then run './manage.sh nav', and 'git add' the new files before deploying"
 echo "Opening $page now"
-xdg-open $page || true
+xdg-open "$page" || true

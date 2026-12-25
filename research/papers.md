@@ -5,4 +5,4 @@ overview: false
 children: papers
 ---
 
-{{% include showcases_overview.html folder=page.children %}
+{% include showcases_overview.html folder=page.children %}

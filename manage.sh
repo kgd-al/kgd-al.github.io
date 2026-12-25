@@ -5,12 +5,13 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 usage(){
   cat <<'HELP'
-Usage: ./site.sh <command> [argument] [<command> [argument]]...
+Usage: ./manage.sh <command> [argument] [<command> [argument]]...
 
 Commands run in the order given and stop at the first one that fails.
 
-  new-paper <foo>   Create papers/<foo>/index.html
-  new-demo <foo>    Create demos/<foo>/index.md
+  getting-started    Print the instructions to install requirements
+  new paper <foo>    Create papers/<foo>/index.html
+  new demo <foo>     Create demos/<foo>/index.md
   nav                Regenerate the navigation menu and site plan
   bib                Regenerate the HTML bibliography only (no PDFs)
   cv                 Compile CV and publication PDFs, and the bibliography
@@ -21,23 +22,22 @@ Commands run in the order given and stop at the first one that fails.
   logo               Rebuild logos and favicon
   clean              Delete _site/ and LaTeX leftovers
   deploy <message>   Build, proof, clean, commit and push ("test": no commit)
-  setup              Print the instructions to install requirements
 HELP
 }
 
 # number of arguments taken by a command
 arity(){
   case "$1" in
-    new-paper|new-demo|deploy) echo 1 ;;
-    nav|bib|cv|build|serve|proof|gallery|logo|clean|setup) echo 0 ;;
+    new) echo 2 ;;
+    deploy) echo 1 ;;
+    nav|bib|cv|build|serve|proof|gallery|logo|clean|getting-started) echo 0 ;;
     *) return 1 ;;
   esac
 }
 
 run(){
   case "$1" in
-    new-paper) _scripts/new.sh paper "$2" ;;
-    new-demo)  _scripts/new.sh demo "$2" ;;
+    new)       _scripts/new.sh "$2" "$3" ;;
     nav)       _scripts/auto_plan_and_navigation.sh ;;
     bib)       _scripts/compile_cv.sh -f -e default ;;
     cv)        _scripts/compile_cv.sh -c -a -e default ;;
@@ -48,7 +48,7 @@ run(){
     logo)      logo/make.sh ;;
     clean)     _scripts/clean.sh ;;
     deploy)    _scripts/deploy.sh "$2" ;;
-    setup)     bash _scripts/install_requirements.sh ;;
+    getting-started)     bash _scripts/install_requirements.sh ;;
   esac
 }
 

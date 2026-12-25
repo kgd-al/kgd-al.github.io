@@ -281,6 +281,7 @@ tr '\n' '\t' < $target/publications.html \
     -e "s|>.pdf</|>$remote</|g" \
     -e "s|.</em></p>| on $(date -Iseconds)&|g" \
     -e "s|Kevin[^,.]*Dubois|<b>&</b>|g" \
+    -e "s|http://www.lri.fr/~filliatr/bibtex2html/|https://usr.lmf.cnrs.fr/~jcf/bibtex2html/index.en.html|g" \
   | tr '\t' '\n' \
   | awk '
     /\[&nbsp/{hold=1;data=""}
@@ -294,6 +295,7 @@ sed -e 's/@comment.*//' \
     -e "s|../$sources/$autogen/publications.html|/publications/|" \
     -e 's|<h1>.*</h1>||' \
     -e "s|.</em></p>| on $(date -Iseconds)&|" \
+    -e "s|http://www.lri.fr/~filliatr/bibtex2html/|https://usr.lmf.cnrs.fr/~jcf/bibtex2html/index.en.html|g" \
     $target/publications_bib.html \
   | awk 'NR==1{
       print "{% raw %}"
@@ -303,6 +305,7 @@ sed -e 's/@comment.*//' \
       print "{% endraw %}"
     }' \
    > ~publications_bib.html
+
 mv ~publications_bib.html $target/publications_bib.html
 
 items=bibliography_items.html

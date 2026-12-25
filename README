@@ -7,7 +7,7 @@ Everything goes through `./manage.sh`; run it without arguments to list the comm
 Commands can be chained:
 
 > ./manage.sh nav serve
-> ./manage.sh new-demo my-demo nav serve
+> ./manage.sh new demo my-demo nav serve
 > ./manage.sh deploy "Commit message"
 
 Layout
@@ -37,11 +37,11 @@ hidden: true (site plan only), navigation: false (not listed at all).
 
 A new top-level folder <foo> needs `children: foo` to in its corresponding foo.md
 
-Adding a page
--------------
+Adding a complex page
+---------------------
 
-Paper: `./manage.sh new-paper <foo>`, edit papers/<foo>/index.html, add preview.png.
-Demo:  `./manage.sh new-demo <foo>`, edit demos/<foo>/index.md.
+Paper: `./manage.sh new paper <foo>`, edit papers/<foo>/index.html, add preview.png.
+Demo:  `./manage.sh new demo <foo>`, edit demos/<foo>/index.md.
 
 Installing dependencies
 -----------------------

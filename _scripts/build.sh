@@ -7,7 +7,7 @@ source $scripts/common.sh
 if [ -z "$(which bundle)" ]
 then
     echo "Could not find requirement 'bundle'. Please double check following instructions"
-    $scripts/install_requirements.sh
+    echo "Run ./manage.sh getting-started"
     exit 1
 fi
 
