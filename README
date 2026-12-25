@@ -30,8 +30,7 @@ The menu is read from _data/__generated/navigation.yml, written by
 _scripts/auto_plan_and_navigation.sh. Run `./manage.sh nav` after adding, moving
 or renaming a page, and commit the result: GitHub only runs `jekyll build`.
 
-A page src/foo.md gets the pages of src/foo/ as its submenu. Papers are the
-exception: they are listed from papers/*/index.html.
+A page src/foo.md gets the pages of src/foo/ as its submenu. For non-nested folders, one can specify `children: foo` to add everything under <foo> (path is read from the repository's root).
 
 Front matter used: title, label (menu text), order, permalink,
 hidden: true (site plan only), navigation: false (not listed at all).

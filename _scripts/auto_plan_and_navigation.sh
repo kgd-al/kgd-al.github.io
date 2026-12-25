@@ -27,29 +27,10 @@ _pages(){
     do
         [ -f "$f" ] || continue
         [[ $f == $1/index.* ]] && continue    # the folder's own page
+        [ "$(_field navigation $f)" == "false" ] && continue
         order=$(_field order $f)
         echo "${order:-999} $f"
     done | sort -k1,1n -k2 | cut -d ' ' -f 2-
-}
-
-add_papers(){
-    local indent=$(printf "$I%.0s" $(seq $1))
-    local file name
-
-    echo "${indent}submenu:" >> $nav
-    echo >> $nav
-
-    for file in papers/*/index.html
-    do
-        name=$(_field label $file)
-        [ -z "$name" ] && name=$(_field title $file)
-
-        echo "$indent- name: \"$name\"" >> $nav
-        echo "$indent  link: /${file%index.html}" >> $nav
-        echo >> $nav
-
-        echo "$indent* [$name](/${file%index.html})" >> $plan
-    done
 }
 
 process(){
@@ -59,12 +40,6 @@ process(){
 
     _pages $folder | while read file
     do
-        include=$(_field navigation $file)
-        if [ "$include" == "false" ]
-        then
-            continue
-        fi
-
         link=$(_field permalink $file)
         [ -z $link ] && link=/$(
           sed -e 's/md$/html/' -e 's|index\.html$||' \
@@ -89,20 +64,20 @@ process(){
 
             echo "$indent* [$name]($link)" >> $plan
 
-            subfolder=${file%.*}
-            subfolder=${subfolder#$sources/}    # src/foo.md -> foo/
-            subfolder=${subfolder%/index}       # name/index.md -> name/
-            if [ -n "$(_pages $subfolder)" ]
+            subfolder=$(_field children $file)
+            if [ -z "$subfolder" ]
+            then
+                subfolder=${file%.*}
+                subfolder=${subfolder#$sources/}    # src/foo.md -> foo/
+                subfolder=${subfolder%/index}       # name/index.md -> name/
+            fi
+
+            if [ -n "$(_pages ${subfolder%/})" ]
             then
                 echo "${indent}  submenu:" >> $nav
                 echo >> $nav
 
-                process $subfolder $((depth+1))
-            fi
-
-            if [ "$file" == "research/papers.md" ]
-            then
-                add_papers $((depth+1))
+                process ${subfolder%/} $((depth+1))
             fi
         else
             echo "* [$name]($link)" >> $plan_hidden
