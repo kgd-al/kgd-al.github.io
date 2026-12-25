@@ -39,16 +39,16 @@ add_papers(){
     echo "${indent}submenu:" >> $nav
     echo >> $nav
 
-    for file in papers/*/paper.html
+    for file in papers/*/index.html
     do
         name=$(_field label $file)
         [ -z "$name" ] && name=$(_field title $file)
 
         echo "$indent- name: \"$name\"" >> $nav
-        echo "$indent  link: /$file" >> $nav
+        echo "$indent  link: /${file%index.html}" >> $nav
         echo >> $nav
 
-        echo "$indent* [$name](/$file)" >> $plan
+        echo "$indent* [$name](/${file%index.html})" >> $plan
     done
 }
 

@@ -12,11 +12,11 @@ title=$(tr '-' ' ' <<< "$slug" | sed 's/\b./\u&/g')
 case $kind in
 paper)
   dir=papers/$slug
-  page=$dir/paper.html
+  page=$dir/index.html
   [ -e "$dir" ] && die "$dir already exists"
   [ -f _includes/paper_breadcrumb.html ] || die "Missing _includes/paper_breadcrumb.html"
   mkdir -p "$dir"
-  cat > "$dir/paper.html" <<PAGE
+  cat > "$dir/index.html" <<PAGE
 ---
 layout: null
 title: "$title"
@@ -52,7 +52,7 @@ venue: "TODO"
 </body>
 </html>
 PAGE
-  echo "Created $dir/paper.html"
+  echo "Created $dir/index.html"
   echo "Next: fill in the TODOs and add $dir/preview.png"
   ;;
 demo)

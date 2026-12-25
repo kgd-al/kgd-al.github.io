@@ -18,7 +18,7 @@
 {%- for _page in showcases -%}
 {%- assign rel_path = _page.path | remove_first: "src/" -%}
 {%- assign parts = rel_path | split: "/" -%}
-{%- if parts.size != 3 or parts[0] != folder or _page.name contains "index." -%}
+{%- if parts.size != 3 or parts[0] != folder or _page.name != "index.html" -%}
 {%- continue -%}
 {%- endif -%}
 

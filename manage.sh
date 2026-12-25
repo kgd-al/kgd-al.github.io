@@ -9,7 +9,7 @@ Usage: ./site.sh <command> [argument] [<command> [argument]]...
 
 Commands run in the order given and stop at the first one that fails.
 
-  new-paper <foo>   Create papers/<foo>/paper.html
+  new-paper <foo>   Create papers/<foo>/index.html
   new-demo <foo>    Create demos/<foo>.md and _includes/<foo>.html
   nav                Regenerate the navigation menu and site plan
   bib                Regenerate the HTML bibliography only (no PDFs)
