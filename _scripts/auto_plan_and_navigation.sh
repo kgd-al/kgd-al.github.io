@@ -14,26 +14,23 @@ plan_hidden=.plan
 
 I="  "
 
-_find(){
-    find -L $1 -mindepth 1 -maxdepth 1 ${@:2} \
-    | xargs awk '
-        FNR==1 {
-            order[FILENAME] = 999;
-        }
-        FNR==1 { fm = 0 }
-        /^---/ { fm++ }
-        fm==1 && /^order:/ {
-            order[FILENAME] = $2;
-        }
-        END {
-            for (f in order)
-                print order[f], f
-        }' \
-    | sort -g | cut -d ' ' -f 2-
+# value of a key, read from the front matter only
+_field(){
+    awk -v k="$1:" '/^---/ { if (++n == 2) exit; next }
+        n == 1 && $1 == k { sub(/^[^ ]+ +/, ""); gsub(/"/, ""); print; exit }' "$2"
 }
 
-# value of a key, read from the front matter only
-_front(){ sed -n '2,/^---/ s/^'"$1"': *//p' "$2" | tr -d '"'; }
+# pages of a folder, sorted by 'order': name.md, name.html or name/index.(md|html)
+_pages(){
+    local f order
+    for f in $1/*.md $1/*.html $1/*/index.md $1/*/index.html
+    do
+        [ -f "$f" ] || continue
+        [[ $f == $1/index.* ]] && continue    # the folder's own page
+        order=$(_field order $f)
+        echo "${order:-999} $f"
+    done | sort -k1,1n -k2 | cut -d ' ' -f 2-
+}
 
 add_papers(){
     local indent=$(printf "$I%.0s" $(seq $1))
@@ -44,8 +41,8 @@ add_papers(){
 
     for file in papers/*/paper.html
     do
-        name=$(_front label $file)
-        [ -z "$name" ] && name=$(_front title $file)
+        name=$(_field label $file)
+        [ -z "$name" ] && name=$(_field title $file)
 
         echo "$indent- name: \"$name\"" >> $nav
         echo "$indent  link: /$file" >> $nav
@@ -60,7 +57,7 @@ process(){
     local depth=$2
     local indent=$(printf "$I%.0s" $(seq $depth))
 
-    _find $folder -type f | while read file
+    _pages $folder | while read file
     do
         include=$(_field navigation $file)
         if [ "$include" == "false" ]
@@ -70,12 +67,12 @@ process(){
 
         link=$(_field permalink $file)
         [ -z $link ] && link=/$(
-          sed -e 's/md$/html/' \
+          sed -e 's/md$/html/' -e 's|index\.html$||' \
            <<< $file
         )
 
-        name=$(_field label: $file)
-        [ -z "$name" ] && name=$(_field title: $file)
+        name=$(_field label $file)
+        [ -z "$name" ] && name=$(_field title $file)
         if [ -z "$name" ]
         then
             echo "No title for $file"
@@ -86,7 +83,7 @@ process(){
         if [ "$hidden" != "true" ]
         then
             echo "$indent[F] $file"
-            echo "$indent- name: $name" >> $nav
+            echo "$indent- name: \"$name\"" >> $nav
             echo "$indent  link: $link" >> $nav
             echo >> $nav
 
@@ -94,7 +91,8 @@ process(){
 
             subfolder=${file%.*}
             subfolder=${subfolder#$sources/}    # src/foo.md -> foo/
-            if [ -d "$subfolder" ]
+            subfolder=${subfolder%/index}       # name/index.md -> name/
+            if [ -n "$(_pages $subfolder)" ]
             then
                 echo "${indent}  submenu:" >> $nav
                 echo >> $nav
