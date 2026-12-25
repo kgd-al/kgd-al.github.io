@@ -41,7 +41,7 @@ Adding a page
 -------------
 
 Paper: `./manage.sh new-paper <foo>`, edit papers/<foo>/index.html, add preview.png.
-Demo:  `./manage.sh new-demo <foo>`, edit demos/<foo>.md.
+Demo:  `./manage.sh new-demo <foo>`, edit demos/<foo>/index.md.
 
 Installing dependencies
 -----------------------

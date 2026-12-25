@@ -56,11 +56,13 @@ PAGE
   echo "Next: fill in the TODOs and add $dir/preview.png"
   ;;
 demo)
-  page=demos/$slug.md
+  dir=demos/$slug
+  page=$dir/index.md
   [ -f src/demos.md ] || die "Missing src/demos.md"
-  for f in "$page" "src/$slug.md"; do
+  for f in "$dir" "$dir.md"; do
     [ -e "$f" ] && die "$f already exists"
   done
+  mkdir -p "$dir"
   cat > "$page" <<PAGE
 ---
 title: "$title"
@@ -69,17 +71,17 @@ layout: page
 order: 10
 permalink: /$slug
 description: "TODO one-sentence summary"
-image: /demos/assets/$slug.png
+# image: /demos/$slug/preview.png
 ---
 
 PAGE
   echo "Created $page"
-  echo "Next: fill in the TODO, write the demo and add demos/$slug.png"
+  echo "Next: fill in the TODO and write the demo; for a thumbnail, add $dir/preview.png and uncomment 'image:'"
   ;;
 *)
   die "Unknown kind: $kind"
   ;;
 esac
-echo "Then run './site.sh nav', and 'git add' the new files before deploying"
+echo "Then run './manage.sh nav', and 'git add' the new files before deploying"
 echo "Opening $page now"
 xdg-open $page || true
