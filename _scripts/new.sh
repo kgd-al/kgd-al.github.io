@@ -12,6 +12,7 @@ title=$(tr '-' ' ' <<< "$slug" | sed 's/\b./\u&/g')
 case $kind in
 paper)
   dir=papers/$slug
+  page=$dir/paper.html
   [ -e "$dir" ] && die "$dir already exists"
   [ -f _includes/paper_breadcrumb.html ] || die "Missing _includes/paper_breadcrumb.html"
   mkdir -p "$dir"
@@ -56,11 +57,10 @@ PAGE
   ;;
 demo)
   page=demos/$slug.md
-  [ -d demos ] && [ -e src/demos ] || die "Set up demos/ and src/demos first"
+  [ -f src/demos.md ] || die "Missing src/demos.md"
   for f in "$page" "src/$slug.md"; do
     [ -e "$f" ] && die "$f already exists"
   done
-  mkdir -p demos/assets
   cat > "$page" <<PAGE
 ---
 title: "$title"
@@ -82,4 +82,4 @@ PAGE
 esac
 echo "Then run './site.sh nav', and 'git add' the new files before deploying"
 echo "Opening $page now"
-xdg-open $page
+xdg-open $page || true

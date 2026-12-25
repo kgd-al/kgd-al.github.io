@@ -3,24 +3,23 @@ This file is mostly to help myself remember what to install on a fresh machine. 
 Daily use
 ---------
 
-Everything goes through `./site.sh`; run it without arguments to list the commands.
+Everything goes through `./manage.sh`; run it without arguments to list the commands.
 Commands can be chained:
 
-> ./site.sh nav serve
-> ./site.sh new-demo my-demo nav serve
-> ./site.sh deploy "Commit message"
+> ./manage.sh nav serve
+> ./manage.sh new-demo my-demo nav serve
+> ./manage.sh deploy "Commit message"
 
 Layout
 ------
 
-    src/          top-level pages; src/research, src/projects and src/demos
-                  are links to the folders of the same name
+    src/          top-level pages
     research/     research pages (research/papers.md is the Papers menu entry)
     projects/     project pages
     demos/        demo pages, images in demos/<foo>/
     papers/       one folder per showcased paper, containing paper.html
     _includes/    shared fragments
-    _scripts/     what site.sh calls
+    _scripts/     what manage.sh calls
     _CV/          LaTeX sources of the CV and bibliography
     */__generated generated files: do not edit by hand
 
@@ -28,7 +27,7 @@ Navigation
 ----------
 
 The menu is read from _data/__generated/navigation.yml, written by
-_scripts/auto_plan_and_navigation.sh. Run `./site.sh nav` after adding, moving
+_scripts/auto_plan_and_navigation.sh. Run `./manage.sh nav` after adding, moving
 or renaming a page, and commit the result: GitHub only runs `jekyll build`.
 
 A page src/foo.md gets the pages of src/foo/ as its submenu. Papers are the
@@ -37,30 +36,15 @@ exception: they are listed from papers/*/paper.html.
 Front matter used: title, label (menu text), order, permalink,
 hidden: true (site plan only), navigation: false (not listed at all).
 
-A new linked folder also needs `src/<name>/` under `exclude:` in _config.yml,
-otherwise Jekyll builds its pages twice.
+A new top-level folder <foo> needs `children: foo` to in its corresponding foo.md
 
 Adding a page
 -------------
 
-Paper: `./site.sh new-paper <slug>`, edit papers/<slug>/paper.html, add preview.png.
-Demo:  `./site.sh new-demo <slug>`, edit demos/<slug>.md and _includes/<slug>.html.
+Paper: `./manage.sh new-paper <foo>`, edit papers/<foo>/paper.html, add preview.png.
+Demo:  `./manage.sh new-demo <foo>`, edit demos/<foo>.md.
 
 Installing dependencies
 -----------------------
 
-Jekyll (https://jekyllrb.com/docs/installation/ubuntu/)
-
-Tweaked instructions (last checked on 18-12-2026, use apt, install to ~/work/code)
-> sudo apt install ruby-full build-essential zlib1g-dev
-
-> echo '# Install Ruby Gems to ~/work/code/gems' >> ~/.bashrc
-echo 'export GEM_HOME="$HOME/work/code/gems"' >> ~/.bashrc
-echo 'export PATH="$HOME/work/code/gems/bin:$PATH"' >> ~/.bashrc
-source ~/.bashrc
-
-> gem install jekyll bundler
-
-> sudo apt install libssl-dev
-
-> bundle install
+`./manage.sh getting-started` provides information (probably outdated)

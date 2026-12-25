@@ -20,7 +20,9 @@ _find(){
         FNR==1 {
             order[FILENAME] = 999;
         }
-        /order/ {
+        FNR==1 { fm = 0 }
+        /^---/ { fm++ }
+        fm==1 && /^order:/ {
             order[FILENAME] = $2;
         }
         END {
@@ -69,8 +71,6 @@ process(){
         link=$(_field permalink $file)
         [ -z $link ] && link=/$(
           sed -e 's/md$/html/' \
-              -e 's|src/research/|research/|' \
-              -e 's|src/projects/|projects/|' \
            <<< $file
         )
 
@@ -93,6 +93,7 @@ process(){
             echo "$indent* [$name]($link)" >> $plan
 
             subfolder=${file%.*}
+            subfolder=${subfolder#$sources/}    # src/foo.md -> foo/
             if [ -d "$subfolder" ]
             then
                 echo "${indent}  submenu:" >> $nav
@@ -101,7 +102,7 @@ process(){
                 process $subfolder $((depth+1))
             fi
 
-            if [ "$file" == "$sources/research/papers.md" ]
+            if [ "$file" == "research/papers.md" ]
             then
                 add_papers $((depth+1))
             fi

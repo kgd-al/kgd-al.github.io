@@ -4,6 +4,8 @@ autogen=__generated
 
 log=.log
 
+set -o pipefail
+
 _grep() { grep $@ || test $? = 1; }
 _field() { _grep $@ | cut -d ' ' -f 2-; }
 
@@ -41,7 +43,7 @@ step() {
   _step="$1"
   print_colored $COLOR_NEUTRAL "$_step"
   shift
-  $@ | to_log
+  "$@" | to_log || exit
   print_colored $COLOR_NEUTRAL "... done"
 }
 
