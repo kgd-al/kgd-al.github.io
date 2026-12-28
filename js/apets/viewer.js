@@ -6,7 +6,8 @@ import { createCurves, laneColorCss } from './curves.js';
  * The only module that touches the page. Elements are found inside `root` by data-role:
  * canvas3d, curves (optional), robot, alpha, beta, alphaOut, betaOut, pause, reset, readout (optional),
  * plus any `button[data-a][data-b]` as presets.
- * Options: robotsUrl (or data-robots on root), robot, ctrlHz, lanes, curves:false, and view3d's options.
+ * Options: robotsUrl (or data-robots on root), robot, robots (restrict the list), store (localStorage key), 
+ * ctrlHz, lanes, curves:false, and view3d's options.
  * fps: a number, or { mobile, desktop }. 0 = uncapped. Default { mobile: 30, desktop: 60 }.
  */
 export async function mountRobotViewer(root, opts = {}) {
@@ -99,12 +100,13 @@ export async function mountRobotViewer(root, opts = {}) {
       if (note) note.textContent = text.trim();
       if (win) win = newWindow();                       // only if you kept the debug stats
     }
-    const names = (await (await fetch(new URL('/assets/apets/robots/index.json', base), { cache: 'no-cache' })).json()).sort();
+    const names = (await (await fetch(new URL('/assets/apets/robots/index.json', base), { cache: 'no-cache' })).json()).sort()
+      .filter(n => !opts.robots || opts.robots.includes(n));
     const select = q('robot');
     const note = q('note');
     select.replaceChildren(...names.map(n => new Option(n, n)));
 
-    const STORE = 'apets.robot';
+    const STORE = opts.store ?? 'apets.robot';
     const pick = list => list[Math.floor(Math.random() * list.length)];
     const choose = name => {
       select.value = name;

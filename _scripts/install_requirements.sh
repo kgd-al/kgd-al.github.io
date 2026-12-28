@@ -31,7 +31,7 @@ echo "#>> Then prepare a gem installation direction"
 echo "mkdir -p $gem_dir"
 echo "echo '# Install Ruby Gems to $gem_dir' >> ~/.bashrc"
 echo "echo 'export GEM_HOME=\"$gem_dir\"' >> ~/.bashrc"
-echo "echo 'export PATH=\"$gem_dir:\$PATH\"' >> ~/.bashrc"
+echo "echo 'export PATH=\"$gem_dir/bin:\$PATH\"' >> ~/.bashrc"
 echo "source ~/.bashrc"
 echo
 
