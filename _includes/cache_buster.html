@@ -1,9 +1,9 @@
 <script type="importmap">
 { "imports": {
 {%- for f in site.static_files -%}
-  {%- if f.path contains '/js/' and f.extname == '.js' %}
+  {%- if f.extname == '.js' %}{%- if f.path contains '/js/' or f.path contains '/demos/' %}
   "{{ f.path | relative_url }}": "{{ f.path | relative_url }}?v={{ f.modified_time | date: '%s' }}",
-  {%- endif -%}
+  {%- endif -%}{%- endif -%}
 {%- endfor %}
     "@mujoco/mujoco": "https://cdn.jsdelivr.net/npm/@mujoco/mujoco/+esm",
     "three": "https://esm.sh/three@0.170.0",
