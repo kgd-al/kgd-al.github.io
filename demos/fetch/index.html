@@ -69,6 +69,7 @@ description: "TODO one-sentence summary"
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
     <div class="drive-hud" data-role="hud" hidden>
       <button type="button" class="drive-stop" data-role="drop" disabled>⚽ Drop <kbd>D</kbd></button>
+      <button type="button" class="drive-stop" data-role="fire" disabled>💥 Fire <kbd>F</kbd></button>
       <button type="button" class="drive-stop" data-role="stop">■ Stop <kbd>Space</kbd></button>
       <svg class="gauge" data-role="linear" viewBox="0 0 120 68" role="img" aria-label="Speed: requested and actual">
         <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="asked" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="real" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
@@ -97,6 +98,8 @@ description: "TODO one-sentence summary"
 TODO list:
 - [x] fullscreen mode
 - [x] adhesion actuator + touch sensor
+- [x] cannon
+- [ ] cage
 - fetch:
   - humanoid + animation
   - desktop, gamepad, mobile controls
@@ -107,7 +110,7 @@ TODO list:
   - [x] cameras
   - [ ] Stop button
   - [ ] Control:
-    - [ ] keyboard (missing cannon)
+    - [x] keyboard
     - [ ] gamepad 
     - [ ] Mobile (touch)
   - [x] cameras

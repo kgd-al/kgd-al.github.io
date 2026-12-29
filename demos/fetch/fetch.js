@@ -7,6 +7,7 @@ const mode = root.querySelector('[data-role="mode"]');
 const score = root.querySelector('[data-role="score"]');
 const hud = root.querySelector('[data-role="hud"]');
 const drop = root.querySelector('[data-role="drop"]');
+const fire = root.querySelector('[data-role="fire"]');
 const referee = createReferee();
 
 // --- meters: requested (wide arc) under actual (narrow arc). value: -1 .. 1, from the top
@@ -28,13 +29,14 @@ function setDrive(name, steps) {
 }
 const stop = () => { setDrive('linear', 0); setDrive('turn', 0); };
 
-const driving = e => mode.value === 'football' && (e.key in KEYS || e.key === ' ' || e.key.toLowerCase() === 'd')
+const driving = e => mode.value === 'football' && (e.key in KEYS || e.key === ' ' || ['d', 'f'].includes(e.key.toLowerCase()))
   && !(e.altKey || e.ctrlKey || e.metaKey);
 addEventListener('keydown', e => {
   if (!driving(e)) return;
   e.preventDefault();                     // no page scroll, <select> change or button click
   if (e.key === ' ') return stop();
   if (e.key.toLowerCase() === 'd') return referee.release();
+  if (e.key.toLowerCase() === 'f') return referee.fire();
   const [name, step] = KEYS[e.key];       // auto-repeat counts: one step per keydown
   setDrive(name, drive[name] + step);
 });
@@ -42,6 +44,7 @@ addEventListener('keyup', e => { if (driving(e)) e.preventDefault(); });
 root.querySelector('[data-role="reset"]').addEventListener('click', stop);
 root.querySelector('[data-role="stop"]').addEventListener('click', stop);
 drop.addEventListener('click', () => referee.release());
+fire.addEventListener('click', () => referee.fire());
 
 // --- actual speeds, from the motion of the root body
 const TAU = 2;                            // s of sim time, smooths out the gait
@@ -106,7 +109,7 @@ const MODES = {
     command: sim => {
       const text = `Goals: ${referee.update(sim)}`;
       if (score.textContent !== text) score.textContent = text;
-      drop.disabled = !referee.holding;                   // lit while the robot has the ball
+      drop.disabled = fire.disabled = !referee.holding;   // lit while the robot has the ball
       measure(sim);
       return { alpha: -drive.turn / 10, beta: drive.linear / 10 };
     },

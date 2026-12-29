@@ -5,6 +5,7 @@ const H = 0.12, T = 0.03;                   // wall half height, half thickness
 const R = 0.05;                             // ball radius
 const GRIP = 5;                             // N, adhesion of the mouth (as in apets-ariel)
 const RELEASE = 1;                          // s, minimal time before grabbing again
+const SHOT = 2, LIFT = 0.5;                 // m/s, cannon: forward and upward speed of the ball
 
 const box = (name, pos, size, rgba, extra = '') =>
   `<geom name="${name}" type="box" pos="${pos.join(' ')}" size="${size.join(' ')}" rgba="${rgba}" ${extra}/>`;
@@ -78,20 +79,32 @@ export function addFootball(xml) {
 }
 
 /**
- * Drops the ball, counts goals and works the mouth: it grabs the ball on touch, until release().
+ * Drops the ball, counts goals and works the mouth: it grabs the ball on touch, until release() or fire().
+ * fire() shoots a held ball straight ahead.
  * Call update(sim) at the control rate; returns the score.
  */
 export function createReferee(random = Math.random) {
-  let score = 0, last = Infinity, model = null, holding = false, asked = false, released = null;
+  let score = 0, last = Infinity, model = null, holding = false, asked = null, released = null;
   const drop = ({ model: m, data }) => {
     const q = m.nq - 7, v = m.nv - 6;                              // the ball's free joint is the last one
     const pos = [0.3 + 0.7 * random(), (random() - 0.5) * 1.2, 0.4, 1, 0, 0, 0];
     pos.forEach((x, k) => { data.qpos[q + k] = x; });
     for (let k = 0; k < 6; k++) data.qvel[v + k] = 0;
   };
-  function suck({ model: m, data }) {
+  // the cannon overrides the velocity of the ball (of its free joint: linear in the world frame, angular in its own)
+  function shoot({ model: m, data, rootBody }) {
+    const r = 9 * rootBody, x = data.xmat[r], y = data.xmat[r + 3], n = Math.hypot(x, y) || 1;
+    const v = m.nv - 6;
+    [SHOT * x / n, SHOT * y / n, LIFT, 0, 0, 0].forEach((s, k) => { data.qvel[v + k] = s; });
+  }
+  function suck(sim) {
+    const { model: m, data } = sim;
     const touch = data.sensordata[m.nsensordata - 1] > 0;
-    if (asked) { if (holding) released = data.time; asked = false; }
+    if (asked && holding) {
+      released = data.time;
+      if (asked === 'fire') shoot(sim);
+    }
+    asked = null;
     // after a release, grab again only once the ball has been let go of
     if (released !== null && !touch && data.time - released > RELEASE) released = null;
     holding = touch && released === null;
@@ -99,10 +112,11 @@ export function createReferee(random = Math.random) {
   }
   return {
     get holding() { return holding; },
-    release() { asked = true; },
+    release() { asked = 'drop'; },
+    fire() { asked = 'fire'; },
     update(sim) {
       const { data } = sim;
-      if (sim.model !== model || data.time < last) { model = sim.model; score = 0; asked = false; released = null; drop(sim); }   // new robot or reset
+      if (sim.model !== model || data.time < last) { model = sim.model; score = 0; asked = null; released = null; drop(sim); }   // new robot or reset
       else {
         const q = sim.model.nq - 7, x = data.qpos[q], y = data.qpos[q + 1], z = data.qpos[q + 2];
         if (x > HX + R && Math.abs(y) < GOAL_HW && z < 4 * H) { score++; drop(sim); }
