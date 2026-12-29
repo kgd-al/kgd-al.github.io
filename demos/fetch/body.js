@@ -17,21 +17,20 @@ function eye(edge, z, ghost) {
   ].join('\n');
 }
 
-// Visual only: a short barrel lying on top of the core, muzzle forward.
-function cannon(edge, top, ghost) {
-  const tube = (name, x, half, r, rgba) =>
-    `<geom name="${name}" type="cylinder" pos="${x} 0 ${top + 0.018}" zaxis="1 0 0" size="${r} ${half}" rgba="${rgba}" ${ghost}/>`;
+// Visual only: the cannon's muzzle, a ring on the front of the mouth.
+function muzzle(edge, z, ghost) {
+  const disc = (name, x, r, rgba) =>
+    `<geom name="${name}" type="cylinder" pos="${edge + x} 0 ${z}" zaxis="1 0 0" size="${r} 0.001" rgba="${rgba}" ${ghost}/>`;
   return [
-    tube('cannon', edge / 2, edge / 2, 0.016, '0.25 0.27 0.3 1'),
-    tube('cannon_muzzle', edge - 0.004, 0.006, 0.02, '0.9 0.45 0.05 1'),
-    tube('cannon_bore', edge + 0.0018, 0.0005, 0.011, '0.02 0.02 0.02 1'),
+    disc('muzzle', 0.004, 0.014, '0.9 0.45 0.05 1'),
+    disc('muzzle_bore', 0.0045, 0.009, '0.02 0.02 0.02 1'),
   ].join('\n');
 }
 
 // The mouth only collides with geoms of conaffinity bit 2 (the ball): it cannot stick to the floor.
 // Its gap reports (and the adhesion pulls) contacts up to 5 cm away: the gait lifts the core a lot.
 
-/** Adds the eye, the cannon and the mouth to a robot MJCF. No joints nor actuators: the CPG is unaffected. */
+/** Adds the eye and the mouth (with its muzzle) to a robot MJCF. No joints nor actuators: the CPG is unaffected. */
 export function addParts(xml) {
   const core = xml.match(/<geom name="[^"]*_core" size="([\d.]+)/);
   const at = xml.search(/<body name="[^"]*_core"/);
@@ -42,8 +41,8 @@ export function addParts(xml) {
 
   const parts = `
     ${eye(edge, c / 2, ghost)}
-    ${cannon(edge, c, ghost)}
     <body name="mouth">
+      ${muzzle(edge, H - c, ghost)}
       <geom name="mouth_visual" type="box" ${onEdge(edge, 0.02, 0.004, H - c, H)} rgba="0.1 0.1 0.1 1" ${ghost}/>
       <geom name="mouth_contact" type="box" ${onEdge(edge, 0.02, 0.012, H - c, H)} group="3" mass="0.001"
             contype="2" conaffinity="0" gap="0.05"/>
