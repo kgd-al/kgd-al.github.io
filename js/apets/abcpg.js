@@ -14,7 +14,9 @@ function parseNpy(buf) {                         // minimal .npy reader: 1-D, li
 
 class SymABCpg {
   constructor(model, data, weights, { alpha = 0, beta = 1, scalingPower = 1 } = {}) {
-    const n = this.n = model.nu, N = this.N = 2 * n, n_ = n / 2;
+    const hinges = [];                                  // joint actuators only, not e.g. adhesion
+    for (let a = 0; a < model.nu; a++) if (model.actuator_trntype[a] === 0) hinges.push(a);   // mjTRN_JOINT
+    const n = this.n = hinges.length, N = this.N = 2 * n, n_ = n / 2;
     if (n % 2) throw new Error(`needs an even number of hinges, got ${n}`);
     const expected = n_ + n_ * (n_ - 1);
     if (weights.length !== expected) throw new Error(`need ${expected} weights for ${n} hinges, got ${weights.length}`);
@@ -26,7 +28,7 @@ class SymABCpg {
     const J = [];
     const dec = new TextDecoder(), names = model.names;
     const nameAt = adr => { let e = adr; while (names[e] !== 0) e++; return dec.decode(names.subarray(adr, e)); };
-    for (let a = 0; a < n; a++) {
+    for (const a of hinges) {
       const j = model.actuator_trnid[2 * a];
       const pos = [0, 1, 2].map(k => data.xanchor[3 * j + k]);
       const ax = [0, 1, 2].map(k => data.xaxis[3 * j + k]);

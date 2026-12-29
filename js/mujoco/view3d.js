@@ -91,6 +91,7 @@ export function createView(canvas, o = {}) {
   // --- camera modes
   const CHASE = { close: [0.7, 0.4], far: [1.8, 1.1] };     // distance behind, height (m)
   const CAM_TAU = 0.4;                                      // s, smooths out the gait's yaw wobble
+  const FPS_DOWN = Math.tan(25 * Math.PI / 180);            // first person looks down, to see what is close
   const eye = { front: 0, height: 0 };                      // first person, from the robot's size
   const look = new THREE.Vector3(), offset = new THREE.Vector3();
   let camMode = null, camYaw = 0, camTime = 0;
@@ -142,7 +143,7 @@ export function createView(canvas, o = {}) {
     if (camMode === 'fps') {
       const c = Math.cos(camYaw), s = Math.sin(camYaw);
       camera.position.set(root.x + c * eye.front, eye.height, root.z - s * eye.front);
-      camera.lookAt(look.set(camera.position.x + c, eye.height - 0.15, camera.position.z - s));
+      camera.lookAt(look.set(camera.position.x + c, eye.height - FPS_DOWN, camera.position.z - s));
     } else {                                                // swing around the target, keeping the user's orbit
       offset.copy(camera.position).sub(controls.target).applyAxisAngle(Y, turn);
       camera.position.copy(controls.target).add(offset);
@@ -158,6 +159,9 @@ export function createView(canvas, o = {}) {
     clearMeshes(); sim = s; vs = ws = 0;
     if (!s) return;
     const m = s.model;
+    let pitch = false;                                        // a world that brings its own ground
+    for (let g = 0; g < m.ngeom; g++) pitch ||= geomName(m, g).startsWith('pitch_');
+    ground.visible = grid.visible = !pitch;
     for (let g = 0; g < m.ngeom; g++) {
       if (m.geom_group[g] > 2) continue;                      // MuJoCo's viewer hides groups 3+ (collision duplicates)
       const made = makeGeometry(m, g); if (!made) continue;

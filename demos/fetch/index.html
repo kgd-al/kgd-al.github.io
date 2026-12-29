@@ -28,6 +28,7 @@ description: "TODO one-sentence summary"
   .drive-hud[hidden] { display: none; }
   .drive-stop { pointer-events: auto; cursor: pointer; font: inherit; font-size: .85rem; color: #e6edf3; background: #0008;
     border: 1px solid #fff4; border-radius: 8px; padding: .25rem .6rem; white-space: nowrap; }
+  .drive-stop:disabled { opacity: .4; cursor: default; }
   .drive-stop kbd { color: inherit; background: transparent; }
   .gauge { display: block; width: clamp(80px, 16vw, 190px); fill: none;
     background: #0008; border-radius: 12px; padding: .3rem; }
@@ -67,6 +68,7 @@ description: "TODO one-sentence summary"
     <div class="fetch-score" data-role="score" aria-live="polite"></div>
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
     <div class="drive-hud" data-role="hud" hidden>
+      <button type="button" class="drive-stop" data-role="drop" disabled>⚽ Drop <kbd>D</kbd></button>
       <button type="button" class="drive-stop" data-role="stop">■ Stop <kbd>Space</kbd></button>
       <svg class="gauge" data-role="linear" viewBox="0 0 120 68" role="img" aria-label="Speed: requested and actual">
         <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="asked" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="real" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
@@ -94,7 +96,7 @@ description: "TODO one-sentence summary"
 {% comment %}
 TODO list:
 - [x] fullscreen mode
-- adhesion actuator + touch sensor
+- [x] adhesion actuator + touch sensor
 - fetch:
   - humanoid + animation
   - desktop, gamepad, mobile controls
