@@ -8,7 +8,6 @@ description: "TODO one-sentence summary"
 # image: /demos/fetch.png
 ---
 <style>
-  /* read by the 3D view for its arrows */
   :root { --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --accent: #0b5fff; --ok: #1a7f37; --bad: #cf222e; }
   @media (prefers-color-scheme: dark) {
     :root { --fg: #e6edf3; --muted: #9198a1; --border: #30363d; --accent: #4493f8; --ok: #3fb950; --bad: #f85149; }
@@ -25,8 +24,11 @@ description: "TODO one-sentence summary"
     text-shadow: 0 0 4px #000; white-space: nowrap; pointer-events: none; }
   .fetch-full { position: absolute; top: .5rem; right: .5rem; font-size: 1.1rem; line-height: 1; padding: .35rem .5rem;
     color: #e6edf3; background: #0008; border: 1px solid #fff4; border-radius: 8px; cursor: pointer; }
-  .drive-hud { position: absolute; right: .5rem; bottom: .5rem; display: flex; gap: .5rem; pointer-events: none; }
+  .drive-hud { position: absolute; right: .5rem; bottom: .5rem; display: flex; gap: .5rem; align-items: flex-end; pointer-events: none; }
   .drive-hud[hidden] { display: none; }
+  .drive-stop { pointer-events: auto; cursor: pointer; font: inherit; font-size: .85rem; color: #e6edf3; background: #0008;
+    border: 1px solid #fff4; border-radius: 8px; padding: .25rem .6rem; white-space: nowrap; }
+  .drive-stop kbd { color: inherit; background: transparent; }
   .gauge { display: block; width: clamp(80px, 16vw, 190px); fill: none;
     background: #0008; border-radius: 12px; padding: .3rem; }
   .gauge path { stroke-dasharray: 0 400; stroke-dashoffset: -100; transition: stroke-dasharray .5s linear, stroke-dashoffset .5s linear; }
@@ -49,6 +51,13 @@ description: "TODO one-sentence summary"
         <option value="fetch" disabled>Fetch (coming soon)</option>
       </select>
     </label>
+    <label>Camera <kbd>Tab</kbd>
+      <select data-role="camera">
+        <option value="fps">First person</option>
+        <option value="close" selected>Third person (close)</option>
+        <option value="far">Third person (far)</option>
+      </select>
+    </label>
     <button type="button" data-role="pause" aria-pressed="false">⏸ Pause</button>
     <button type="button" data-role="reset">↺ Reset</button>
   </div>
@@ -58,6 +67,7 @@ description: "TODO one-sentence summary"
     <div class="fetch-score" data-role="score" aria-live="polite"></div>
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
     <div class="drive-hud" data-role="hud" hidden>
+      <button type="button" class="drive-stop" data-role="stop">■ Stop <kbd>Space</kbd></button>
       <svg class="gauge" data-role="linear" viewBox="0 0 120 68" role="img" aria-label="Speed: requested and actual">
         <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="asked" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="real" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
         <line class="zero" x1="60" y1="3" x2="60" y2="21"/><text x="60" y="62">↕</text>
@@ -83,14 +93,21 @@ description: "TODO one-sentence summary"
 
 {% comment %}
 TODO list:
-- fullscreen mode
+- [x] fullscreen mode
 - adhesion actuator + touch sensor
-- camera
 - fetch:
   - humanoid + animation
   - desktop, gamepad, mobile controls
   - UI feedback
 - football:
-  - cannon actuator
-  - cage
+  - [x] cameras
+  - [x] Speed output
+  - [x] cameras
+  - [ ] Stop button
+  - [ ] Control:
+    - [ ] keyboard (missing cannon)
+    - [ ] gamepad 
+    - [ ] Mobile (touch)
+  - [x] cameras
+  - [ ] reset robot position on goal?
 {% endcomment %}

@@ -1,5 +1,6 @@
 import { mountRobotViewer } from '../../js/apets/viewer.js';
 import { addFootball, createReferee } from './football.js';
+import { addParts } from './body.js';
 
 const root = document.querySelector('[data-fetch-demo]');
 const mode = root.querySelector('[data-role="mode"]');
@@ -37,10 +38,11 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (driving(e)) e.preventDefault(); });
 root.querySelector('[data-role="reset"]').addEventListener('click', stop);
+root.querySelector('[data-role="stop"]').addEventListener('click', stop);
 
 // --- actual speeds, from the motion of the root body
 const TAU = 2;                            // s of sim time, smooths out the gait
-const FULL = { linear: 0.25, turn: 0.85 };    // m/s, rad/s: full scale, as view3d's vRef and wRef
+const FULL = { linear: 0.165, turn: 0.4 };    // m/s, rad/s: full scale, about the top speeds of the robots
 let last = null, speed;
 
 function measure(sim) {
@@ -53,7 +55,7 @@ function measure(sim) {
     let dyaw = now.yaw - last.yaw;
     dyaw -= 2 * Math.PI * Math.round(dyaw / (2 * Math.PI));   // unwrap
     const forward = ((now.x - last.x) * Math.cos(last.yaw) + (now.y - last.y) * Math.sin(last.yaw)) / dt;
-    const right = -dyaw / dt;                                 // positive = right, like alpha
+    const right = -dyaw / dt;                                 // positive = right, like drive.turn
     const k = 1 - Math.exp(-dt / TAU);
     speed.linear += k * (forward - speed.linear);
     speed.turn += k * (right - speed.turn);
@@ -70,9 +72,27 @@ full.addEventListener('click', () => {
   (document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen()).catch(console.error);
 });
 
+// --- camera: combobox, or Tab to cycle (Shift+Tab still moves the focus). Cached like the mode.
+const camera = root.querySelector('[data-role="camera"]');
+try {
+  const saved = localStorage.getItem('fetch.camera');
+  if ([...camera.options].some(o => o.value === saved)) camera.value = saved;
+} catch { /* storage unavailable */ }
+camera.addEventListener('change', () => {
+  try { localStorage.setItem('fetch.camera', camera.value); } catch { /* storage unavailable */ }
+});
+addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target !== document.body && !root.contains(e.target)) return;    // leave the rest of the page alone
+  e.preventDefault();
+  if (e.repeat) return;
+  camera.selectedIndex = (camera.selectedIndex + 1) % camera.length;
+  camera.dispatchEvent(new Event('change'));
+});
+
 // One entry per mode. world: edits the robot's MJCF at load time.
 // command: (sim) => {alpha, beta}, polled at the control rate.
-// alpha: -1 (left) .. 1 (right); beta: -1 (reverse) .. 1 (forward).
+// alpha: -1 (right) .. 1 (left); beta: -1 (reverse) .. 1 (forward).
 const MODES = {
   walk: {
     world: xml => xml,
@@ -84,7 +104,7 @@ const MODES = {
       const text = `Goals: ${referee.update(sim)}`;
       if (score.textContent !== text) score.textContent = text;
       measure(sim);
-      return { alpha: drive.turn / 10, beta: drive.linear / 10 };
+      return { alpha: -drive.turn / 10, beta: drive.linear / 10 };
     },
   },
 };
@@ -105,9 +125,14 @@ mountRobotViewer(root, {
   robots: ['elb-6', 'spider'],
   robot: 'spider',
   store: 'fetch.robot',                       // separate from the paper page's choice
-  edit: xml => MODES[mode.value].world(xml),
+  arrows: false,                              // the gauges replace them
+  edit: xml => MODES[mode.value].world(addParts(xml)),
   command: sim => MODES[mode.value].command(sim),
-}).then(viewer => mode.addEventListener('change', () => {
-  score.textContent = '';
-  viewer.reload();
-})).catch(console.error);
+}).then(viewer => {
+  viewer.setCamera(camera.value);
+  camera.addEventListener('change', () => viewer.setCamera(camera.value));
+  mode.addEventListener('change', () => {
+    score.textContent = '';
+    viewer.reload();
+  });
+}).catch(console.error);

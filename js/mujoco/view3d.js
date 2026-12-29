@@ -41,10 +41,11 @@ function rgbaOf(m, g) {                                   // geom colour, or its
 /**
  * Three.js view of a sim from mj.js: scene, follow camera, geom sync, motion helpers.
  * Options: vRef (m/s) and wRef (rad/s) = "full scale", deadzone (fraction of full scale), arrowStart,
- * arrowLen, arcRadius (m), readout (element or null).
+ * arrowLen, arcRadius (m), arrows (false hides them), readout (element or null).
+ * setCamera(mode): 'fps', 'close' or 'far' (third person). Until called, the camera only translates with the robot.
  */
 export function createView(canvas, o = {}) {
-  const { vRef = 0.25, wRef = 0.85, deadzone = 0.05, arrowStart = 0.25, arrowLen = 0.2, arcRadius = 0.5, readout = null } = o;
+  const { vRef = 0.25, wRef = 0.85, deadzone = 0.05, arrowStart = 0.25, arrowLen = 0.2, arcRadius = 0.5, arrows = true, readout = null } = o;
   const W_ARC = 100 * Math.PI / 180, STEP = 0.2;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -69,7 +70,7 @@ export function createView(canvas, o = {}) {
   // motion helpers
   const headingArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 0.2, 0xffffff, 0.07, 0.05);
   const velArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 0.2, 0xffffff, 0.06, 0.045);
-  scene.add(headingArrow, velArrow);
+  if (arrows) scene.add(headingArrow, velArrow);
   const ARC_N = 48, ARC_W = 0.006, arcPos = new Float32Array((ARC_N + 1) * 6), arcIdx = [];
   for (let i = 0; i < ARC_N; i++) { const a = 2 * i; arcIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const arcGeom = new THREE.BufferGeometry();
@@ -77,7 +78,7 @@ export function createView(canvas, o = {}) {
   const arcMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   const arcMesh = new THREE.Mesh(arcGeom, arcMat); arcMesh.frustumCulled = false;
   const arcHead = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 12), arcMat);
-  scene.add(arcMesh, arcHead);
+  if (arrows) scene.add(arcMesh, arcHead);
 
   // state
   let sim = null, meshes = [], vs = 0, ws = 0, lastTxt = '', W = 0, H = 0;
@@ -86,6 +87,67 @@ export function createView(canvas, o = {}) {
   const toThree = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);   // MuJoCo Z-up -> Three Y-up
   const toThreeInv = toThree.clone().invert(), world = new THREE.Matrix4();
   const rootPos = out => { const q = sim.data.qpos; return out.set(q[0], q[2], -q[1]); };
+
+  // --- camera modes
+  const CHASE = { close: [0.7, 0.4], far: [1.8, 1.1] };     // distance behind, height (m)
+  const CAM_TAU = 0.4;                                      // s, smooths out the gait's yaw wobble
+  const eye = { front: 0, height: 0 };                      // first person, from the robot's size
+  const look = new THREE.Vector3(), offset = new THREE.Vector3();
+  let camMode = null, camYaw = 0, camTime = 0;
+  const yawOf = () => { const R = sim.data.xmat, b = 9 * sim.rootBody; return Math.atan2(R[b + 3], R[b]); };
+
+  function geomName(m, g) {
+    let end = m.name_geomadr[g];
+    while (m.names[end]) end++;
+    return new TextDecoder().decode(m.names.slice(m.name_geomadr[g], end));
+  }
+
+  function measureEye() {             // the geom named "eye", else the front-most and top-most geom centres
+    const { model: m, data } = sim, p = data.geom_xpos, yaw = yawOf();
+    const x = data.xpos[3 * sim.rootBody], y = data.xpos[3 * sim.rootBody + 1];
+    eye.front = eye.height = 0;
+    for (let g = 0; g < m.ngeom; g++) {
+      if (m.body_rootid[m.geom_bodyid[g]] !== sim.rootBody) continue;     // not the ground, walls, ball
+      const front = (p[3 * g] - x) * Math.cos(yaw) + (p[3 * g + 1] - y) * Math.sin(yaw);
+      if (geomName(m, g) === 'eye') {                       // just past its front face
+        eye.front = front + m.geom_size[3 * g] + 0.005; eye.height = p[3 * g + 2];
+        return;
+      }
+      eye.front = Math.max(eye.front, front);
+      eye.height = Math.max(eye.height, p[3 * g + 2]);
+    }
+    eye.height += 0.05;
+  }
+
+  function snapCamera() {                                   // straight behind (or in) the robot
+    if (!sim || !camMode) return;
+    rootPos(root); lastRoot.copy(root); camYaw = yawOf(); camTime = sim.data.time;
+    controls.enabled = camMode !== 'fps';                   // third person can still orbit and zoom
+    camera.fov = camMode === 'fps' ? 70 : 45; camera.updateProjectionMatrix();
+    if (camMode === 'fps') return;
+    const [d, h] = CHASE[camMode];
+    controls.target.set(root.x, 0.1, root.z);
+    camera.position.set(root.x - d * Math.cos(camYaw), h, root.z + d * Math.sin(camYaw));
+  }
+
+  function setCamera(mode) { camMode = mode; snapCamera(); }
+
+  function turnCamera(dt) {
+    if (sim.data.time < camTime) snapCamera();              // reset
+    camTime = sim.data.time;
+    let turn = yawOf() - camYaw;
+    turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+    turn *= 1 - Math.exp(-dt / CAM_TAU);
+    camYaw += turn;
+    if (camMode === 'fps') {
+      const c = Math.cos(camYaw), s = Math.sin(camYaw);
+      camera.position.set(root.x + c * eye.front, eye.height, root.z - s * eye.front);
+      camera.lookAt(look.set(camera.position.x + c, eye.height - 0.15, camera.position.z - s));
+    } else {                                                // swing around the target, keeping the user's orbit
+      offset.copy(camera.position).sub(controls.target).applyAxisAngle(Y, turn);
+      camera.position.copy(controls.target).add(offset);
+    }
+  }
 
   function clearMeshes() {
     for (const { mesh } of meshes) { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); }
@@ -107,7 +169,9 @@ export function createView(canvas, o = {}) {
     }
     // recentre on the new robot, keeping the current orbit angle and zoom
     rootPos(root); delta.copy(root).sub(lastRoot); delta.y = 0;
-    camera.position.add(delta); controls.target.add(delta); lastRoot.copy(root);  }
+    camera.position.add(delta); controls.target.add(delta); lastRoot.copy(root);
+    measureEye(); snapCamera();
+  }
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -200,18 +264,14 @@ export function createView(canvas, o = {}) {
 
   function update(dt) {
     resize(); if (!sim) return;
-    follow(); motion(dt);
+    follow(); if (camMode) turnCamera(dt); motion(dt);
     const t0 = performance.now(); syncGeoms(); const t1 = performance.now();
-    controls.update(); renderer.render(scene, camera);
+    if (camMode !== 'fps') controls.update();
+    renderer.render(scene, camera);
     timings.sync = t1 - t0; timings.render = performance.now() - t1;
-  }
-
-  function update(dt) {
-    resize(); if (!sim) return;
-    follow(); motion(dt); syncGeoms(); controls.update(); renderer.render(scene, camera);
   }
 
   function dispose() { mq.removeEventListener('change', refreshColors); clearMeshes(); controls.dispose(); renderer.dispose(); }
 
-  return { setSim, update, refreshColors, dispose, timings };
+  return { setSim, setCamera, update, refreshColors, dispose, timings };
 }
