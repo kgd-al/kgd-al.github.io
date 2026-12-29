@@ -179,6 +179,7 @@ export async function mountRobotViewer(root, opts = {}) {
 
     return {
       setCommand(f) { command = f; },
+      reload() { return load(select.value); },          // recompiles the current robot, e.g. after opts.edit changed
       dispose() {
         cancelAnimationFrame(raf); io.disconnect(); document.removeEventListener('visibilitychange', restart);
         view.dispose(); curves?.dispose(); sim?.dispose();

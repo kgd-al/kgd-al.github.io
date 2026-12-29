@@ -28,6 +28,7 @@ description: "TODO one-sentence summary"
     <label>Mode
       <select data-role="mode">
         <option value="walk">Walk</option>
+        <option value="football">Football</option>
         <option value="fetch" disabled>Fetch (coming soon)</option>
       </select>
     </label>
@@ -35,6 +36,7 @@ description: "TODO one-sentence summary"
     <button type="button" data-role="reset">↺ Reset</button>
   </div>
 
+  <div class="fetch-readout" data-role="score" aria-live="polite"></div>
   <canvas data-role="canvas3d" aria-label="3D simulation of the selected robot"></canvas>
   <div class="fetch-readout" data-role="readout"></div>
 
@@ -50,6 +52,7 @@ description: "TODO one-sentence summary"
   import '{{ "/js/apets/fetch.js" | relative_url }}';
 </script>
 
+{% comment %}
 TODO list:
 - fullscreen mode
 - adhesion actuator + touch sensor
@@ -61,3 +64,4 @@ TODO list:
 - football:
   - cannon actuator
   - cage
+{% endcomment %}

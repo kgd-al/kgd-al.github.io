@@ -41,7 +41,7 @@ function compileModel(mujoco, xmlText, xmlUrl, meshes) {
 }
 
 export async function loadSim(mujoco, base, name,
-                              { ctrlHz = 20, xml = 'mj_spec.xml', weights = 'weights.npy', command = () => ({ alpha: 0, beta: 1 }) } = {}) {
+                              { ctrlHz = 20, xml = 'mj_spec.xml', weights = 'weights.npy', command = () => ({ alpha: 0, beta: 1 }), edit = xml => xml } = {}) {
   const get = async (url, kind) => {
     const r = await fetch(url, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${r.status} ${r.url}`);
@@ -51,7 +51,7 @@ export async function loadSim(mujoco, base, name,
   const [xmlText, npy] = await Promise.all([get(xmlUrl, 'text'), get(new URL(`${name}/${weights}`, base), 'arrayBuffer')]);
   const meshes = await fetchMeshes(xmlText, xmlUrl, get);
 
-  const model = compileModel(mujoco, xmlText, xmlUrl, meshes);
+  const model = compileModel(mujoco, edit(xmlText), xmlUrl, meshes);
   const data = new mujoco.MjData(model);
   mujoco.mj_forward(model, data);
 
