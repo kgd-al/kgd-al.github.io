@@ -18,22 +18,24 @@ description: "TODO one-sentence summary"
   .fetch-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: .75rem; }
   .fetch-controls select, .fetch-controls button { font: inherit; color: inherit; background: transparent;
     border: 1px solid var(--border); border-radius: 999px; padding: .25rem .75rem; }
-  .fetch-readout { margin-top: .25rem; color: var(--muted); font-size: .8rem; text-align: center; white-space: pre-line; }
-  .drive-hud { display: grid; grid-template-columns: repeat(2, minmax(0, 190px)); justify-content: center; gap: .75rem; margin-top: .75rem; }
+  .fetch-stage { position: relative; }
+  .fetch-stage:fullscreen { background: #181c24; }
+  .fetch-stage:fullscreen canvas { width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; }
+  .fetch-score { position: absolute; top: .5rem; left: 50%; transform: translateX(-50%); color: #e6edf3;
+    text-shadow: 0 0 4px #000; white-space: nowrap; pointer-events: none; }
+  .fetch-full { position: absolute; top: .5rem; right: .5rem; font-size: 1.1rem; line-height: 1; padding: .35rem .5rem;
+    color: #e6edf3; background: #0008; border: 1px solid #fff4; border-radius: 8px; cursor: pointer; }
+  .drive-hud { position: absolute; right: .5rem; bottom: .5rem; display: flex; gap: .5rem; pointer-events: none; }
   .drive-hud[hidden] { display: none; }
-  .gauge { margin: 0; text-align: center; font-size: .8rem; color: var(--muted);
-    border: 1px solid var(--border); border-radius: 12px; padding: .5rem; }
-  .gauge svg { display: block; width: 100%; fill: none; }
-  .gauge .track { stroke: var(--border); stroke-width: 10; }
-  .gauge .ticks { stroke: var(--muted); stroke-width: 3; stroke-dasharray: .6 9.4; stroke-dashoffset: .3; }
-  .gauge .value { stroke: var(--accent); stroke-width: 10; stroke-dasharray: 0 400; stroke-dashoffset: -100;
-    filter: drop-shadow(0 0 3px var(--accent)); transition: stroke-dasharray .25s, stroke-dashoffset .25s; }
-  .gauge .needle { stroke: currentColor; stroke-width: 2.5; stroke-linecap: round;
-    transform-origin: 60px 62px; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
-  .gauge.reverse .value { stroke: var(--bad); filter: drop-shadow(0 0 3px var(--bad)); }
-  .gauge output { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
-  .gauge small { display: block; font-size: .7rem; }
-  .drive-help { grid-column: 1 / -1; text-align: center; color: var(--muted); font-size: .75rem; }
+  .gauge { display: block; width: clamp(80px, 16vw, 190px); fill: none;
+    background: #0008; border-radius: 12px; padding: .3rem; }
+  .gauge path { stroke-dasharray: 0 400; stroke-dashoffset: -100; transition: stroke-dasharray .5s linear, stroke-dashoffset .5s linear; }
+  .gauge .track { stroke: #fff2; stroke-width: 14; stroke-dasharray: none; }
+  .gauge .asked { stroke: #4493f8aa; stroke-width: 14; }
+  .gauge .real { stroke: #3fb950; stroke-width: 7; }
+  .gauge .real.reverse { stroke: #f85149; }
+  .gauge .zero { stroke: #e6edf3; stroke-width: 2; }
+  .gauge text { fill: #e6edf3; font-size: 20px; text-anchor: middle; }
   .fetch-disclaimer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .82rem; }
 </style>
 
@@ -51,40 +53,21 @@ description: "TODO one-sentence summary"
     <button type="button" data-role="reset">↺ Reset</button>
   </div>
 
-  <div class="fetch-readout" data-role="score" aria-live="polite"></div>
-  <canvas data-role="canvas3d" aria-label="3D simulation of the selected robot"></canvas>
-  <div class="drive-hud" data-role="hud" hidden>
-    <figure class="gauge" data-role="asked-linear">
-      <svg viewBox="0 0 120 68" aria-hidden="true">
-        <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="value" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="ticks" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
-        <line class="needle" x1="60" y1="62" x2="60" y2="22"/>
+  <div class="fetch-stage" data-role="stage">
+    <canvas data-role="canvas3d" aria-label="3D simulation of the selected robot"></canvas>
+    <div class="fetch-score" data-role="score" aria-live="polite"></div>
+    <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
+    <div class="drive-hud" data-role="hud" hidden>
+      <svg class="gauge" data-role="linear" viewBox="0 0 120 68" role="img" aria-label="Speed: requested and actual">
+        <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="asked" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="real" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
+        <line class="zero" x1="60" y1="3" x2="60" y2="21"/><text x="60" y="62">↕</text>
       </svg>
-      <output>0%</output>Requested speed (β)
-    </figure>
-    <figure class="gauge" data-role="asked-turn">
-      <svg viewBox="0 0 120 68" aria-hidden="true">
-        <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="value" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="ticks" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
-        <line class="needle" x1="60" y1="62" x2="60" y2="22"/>
+      <svg class="gauge" data-role="turn" viewBox="0 0 120 68" role="img" aria-label="Turn: requested and actual">
+        <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="asked" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="real" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
+        <line class="zero" x1="60" y1="3" x2="60" y2="21"/><text x="60" y="62">↔</text>
       </svg>
-      <output>0%</output>Requested turn (α)
-    </figure>
-    <figure class="gauge" data-role="real-linear">
-      <svg viewBox="0 0 120 68" aria-hidden="true">
-        <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="value" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="ticks" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
-        <line class="needle" x1="60" y1="62" x2="60" y2="22"/>
-      </svg>
-      <output></output>Actual speed<small></small>
-    </figure>
-    <figure class="gauge" data-role="real-turn">
-      <svg viewBox="0 0 120 68" aria-hidden="true">
-        <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="value" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="ticks" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
-        <line class="needle" x1="60" y1="62" x2="60" y2="22"/>
-      </svg>
-      <output></output>Actual turn<small></small>
-    </figure>
-    <div class="drive-help">↑ ↓ speed · ← → turn (10% per press or repeat) · Space stop</div>
+    </div>
   </div>
-  <div class="fetch-readout" data-role="readout"></div>
 
   <footer class="fetch-disclaimer">
     This page, including its layout and code, was drafted with the help of Claude (Anthropic) in December 2026.

@@ -7,16 +7,13 @@ const score = root.querySelector('[data-role="score"]');
 const hud = root.querySelector('[data-role="hud"]');
 const referee = createReferee();
 
-// --- meters. value: -1 .. 1, the arc grows from the top
-function showGauge(name, value, text) {
-  const gauge = hud.querySelector(`[data-role="${name}"]`);
+// --- meters: requested (wide arc) under actual (narrow arc). value: -1 .. 1, from the top
+function setArc(name, kind, value) {
+  const arc = hud.querySelector(`[data-role="${name}"] .${kind}`);
   const v = Math.max(-1, Math.min(1, value)) * 100;
-  const arc = gauge.querySelector('.value');
   arc.style.strokeDasharray = `${Math.abs(v)} 400`;
   arc.style.strokeDashoffset = -(100 + Math.min(v, 0));
-  gauge.querySelector('.needle').style.transform = `rotate(${v * 0.9}deg)`;
-  gauge.querySelector('output').textContent = text;
-  gauge.classList.toggle('reverse', name.endsWith('linear') && v < 0);
+  if (kind === 'real' && name === 'linear') arc.classList.toggle('reverse', v < 0);
 }
 
 // --- requested speeds, cumulative in steps of 10% (integers avoid float drift): -10 .. 10
@@ -25,7 +22,7 @@ const KEYS = { ArrowUp: ['linear', 1], ArrowDown: ['linear', -1], ArrowRight: ['
 
 function setDrive(name, steps) {
   drive[name] = Math.max(-10, Math.min(10, steps));
-  showGauge(`asked-${name}`, drive[name] / 10, `${drive[name] * 10}%`);
+  setArc(name, 'asked', drive[name] / 10);
 }
 const stop = () => { setDrive('linear', 0); setDrive('turn', 0); };
 
@@ -42,17 +39,9 @@ addEventListener('keyup', e => { if (driving(e)) e.preventDefault(); });
 root.querySelector('[data-role="reset"]').addEventListener('click', stop);
 
 // --- actual speeds, from the motion of the root body
-const TAU = 0.75;                         // s of sim time, smooths out the gait
-const MIN_SCALE = { linear: 0.1, turn: 30 };                // m/s, deg/s
-let last = null, speed, scale;
-
-function showActual() {
-  for (const [name, unit, digits] of [['linear', 'm/s', 2], ['turn', '°/s', 0]]) {
-    while (Math.abs(speed[name]) > scale[name]) scale[name] *= 2;     // auto-range
-    showGauge(`real-${name}`, speed[name] / scale[name], `${speed[name].toFixed(digits)} ${unit}`);
-    hud.querySelector(`[data-role="real-${name}"] small`).textContent = `full scale ${scale[name]} ${unit}`;
-  }
-}
+const TAU = 2;                            // s of sim time, smooths out the gait
+const FULL = { linear: 0.25, turn: 0.85 };    // m/s, rad/s: full scale, as view3d's vRef and wRef
+let last = null, speed;
 
 function measure(sim) {
   const { xpos, xmat, time } = sim.data, p = 3 * sim.rootBody, r = 9 * sim.rootBody;
@@ -60,19 +49,26 @@ function measure(sim) {
   const dt = last ? now.time - last.time : 0;
   if (!last || last.sim !== sim || dt < 0) {                  // new robot or reset
     speed = { linear: 0, turn: 0 };
-    scale = { ...MIN_SCALE };
   } else if (dt > 0) {
     let dyaw = now.yaw - last.yaw;
     dyaw -= 2 * Math.PI * Math.round(dyaw / (2 * Math.PI));   // unwrap
     const forward = ((now.x - last.x) * Math.cos(last.yaw) + (now.y - last.y) * Math.sin(last.yaw)) / dt;
-    const right = -dyaw / dt * 180 / Math.PI;                 // positive = right, like alpha
+    const right = -dyaw / dt;                                 // positive = right, like alpha
     const k = 1 - Math.exp(-dt / TAU);
     speed.linear += k * (forward - speed.linear);
     speed.turn += k * (right - speed.turn);
   }
   last = now;
-  showActual();
+  for (const name in FULL) setArc(name, 'real', speed[name] / FULL[name]);
 }
+
+// --- fullscreen: the whole stage, so that the overlays come along
+const stage = root.querySelector('[data-role="stage"]');
+const full = root.querySelector('[data-role="full"]');
+full.hidden = !stage.requestFullscreen;      // e.g. iPhone Safari
+full.addEventListener('click', () => {
+  (document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen()).catch(console.error);
+});
 
 // One entry per mode. world: edits the robot's MJCF at load time.
 // command: (sim) => {alpha, beta}, polled at the control rate.
