@@ -28,8 +28,8 @@ description: "TODO one-sentence summary"
   .drive-hud[hidden] { display: none; }
   .drive-stop { pointer-events: auto; cursor: pointer; font: inherit; font-size: .85rem; color: #e6edf3; background: #0008;
     border: 1px solid #fff4; border-radius: 8px; padding: .25rem .6rem; white-space: nowrap; }
-  .drive-stop:disabled { opacity: .4; cursor: default; }
   .drive-stop kbd { color: inherit; background: transparent; }
+  .drive-stop:disabled { opacity: .4; cursor: default; }
   .gauge { display: block; width: clamp(80px, 16vw, 190px); fill: none;
     background: #0008; border-radius: 12px; padding: .3rem; }
   .gauge path { stroke-dasharray: 0 400; stroke-dashoffset: -100; transition: stroke-dasharray .5s linear, stroke-dashoffset .5s linear; }
@@ -68,9 +68,9 @@ description: "TODO one-sentence summary"
     <div class="fetch-score" data-role="score" aria-live="polite"></div>
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
     <div class="drive-hud" data-role="hud" hidden>
-      <button type="button" class="drive-stop" data-role="drop" disabled>⚽ Drop <kbd>D</kbd></button>
-      <button type="button" class="drive-stop" data-role="fire" disabled>💥 Fire <kbd>F</kbd></button>
-      <button type="button" class="drive-stop" data-role="stop">■ Stop <kbd>Space</kbd></button>
+      <button type="button" class="drive-stop" data-role="stop">Stop<br>■<br><kbd>Space</kbd></button>
+      <button type="button" class="drive-stop" data-role="drop" disabled>Drop<br>⚽<br><kbd>D</kbd></button>
+      <button type="button" class="drive-stop" data-role="fire" disabled>Fire<br>💥<br><kbd>F</kbd></button>
       <svg class="gauge" data-role="linear" viewBox="0 0 120 68" role="img" aria-label="Speed: requested and actual">
         <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="asked" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="real" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
         <line class="zero" x1="60" y1="3" x2="60" y2="21"/><text x="60" y="62">↕</text>
@@ -98,21 +98,27 @@ description: "TODO one-sentence summary"
 TODO list:
 - [x] fullscreen mode
 - [x] adhesion actuator + touch sensor
-- [x] cannon
-- [ ] cage
-- fetch:
-  - humanoid + animation
-  - desktop, gamepad, mobile controls
-  - UI feedback
 - football:
   - [x] cameras
   - [x] Speed output
-  - [x] cameras
-  - [ ] Stop button
+  - [ ] cannon (ugly, merge with mouth)
+  - [ ] Buttons:
+    - [ ] Remove drop (redundant)
+    - [ ] Bigger icon (flush with speed gauges)
+  - [ ] Animation on goal scoring
   - [ ] Control:
-    - [x] keyboard
+    - [ ] keyboard
+      - [ ] Feedback on press
+      - [ ] F/Enter for fire
     - [ ] gamepad 
     - [ ] Mobile (touch)
-  - [x] cameras
-  - [ ] reset robot position on goal?
+  - [ ] Offscreen ball indicator
+  - [ ] Timer (120 s ) only when beta != 0
+  - [ ] End screen (with reset)
+  - [ ] Prettier score keeping
+- [ ] Text section underneath robot and mode. With custom description
+- [ ] fetch:
+  - [ ] humanoid + animation
+  - [ ] desktop, gamepad, mobile controls
+  - [ ] UI feedback
 {% endcomment %}
