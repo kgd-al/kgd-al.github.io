@@ -2,6 +2,7 @@ import { mountRobotViewer } from '../../js/apets/viewer.js';
 import { addFootball, createReferee } from './football.js';
 import { addParts } from './body.js';
 import { mountStick } from './stick.js';
+import { watchGamepad } from './gamepad.js';
 
 const root = document.querySelector('[data-fetch-demo]');
 const mode = root.querySelector('[data-role="mode"]');
@@ -37,11 +38,11 @@ function setDrive(name, steps) {
   drive[name] = Math.max(-10, Math.min(10, steps));
   setArc(name, 'asked', drive[name] / 10);
 }
-const stop = () => { setDrive('linear', 0); setDrive('turn', 0); };
+const stop = () => { setDrive('linear', 0); setDrive('turn', 0); centreStick(); };
 
 // touch: the joystick sets the requested speeds directly, in the same steps of 10%
 const stick = root.querySelector('[data-role="stick"]');
-const releaseStick = mountStick(stick, (x, y) => {
+const centreStick = mountStick(stick, (x, y) => {
   setDrive('turn', Math.round(10 * x));
   setDrive('linear', Math.round(10 * y));
 });
@@ -111,6 +112,10 @@ full.addEventListener('click', () => {
 
 // --- camera: combobox, or Tab to cycle (Shift+Tab still moves the focus). Cached like the mode.
 const camera = root.querySelector('[data-role="camera"]');
+function nextCamera() {
+  camera.selectedIndex = (camera.selectedIndex + 1) % camera.length;
+  camera.dispatchEvent(new Event('change'));
+}
 try {
   const saved = localStorage.getItem('fetch.camera');
   if ([...camera.options].some(o => o.value === saved)) camera.value = saved;
@@ -122,9 +127,7 @@ addEventListener('keydown', e => {
   if (e.key !== 'Tab' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target !== document.body && !root.contains(e.target)) return;    // leave the rest of the page alone
   e.preventDefault();
-  if (e.repeat) return;
-  camera.selectedIndex = (camera.selectedIndex + 1) % camera.length;
-  camera.dispatchEvent(new Event('change'));
+  if (!e.repeat) nextCamera();
 });
 
 // One entry per mode. world: edits the robot's MJCF at load time.
@@ -157,7 +160,6 @@ try {
 } catch { /* storage unavailable */ }
 hud.hidden = stick.hidden = mode.value !== 'football';
 mode.addEventListener('change', () => {
-  releaseStick();
   stop();
   unpress();
   hud.hidden = stick.hidden = mode.value !== 'football';
@@ -174,6 +176,17 @@ mountRobotViewer(root, {
 }).then(viewer => {
   viewer.setCamera(camera.value);
   camera.addEventListener('change', () => viewer.setCamera(camera.value));
+  watchGamepad({
+    drive: (beta, turn) => {
+      if (mode.value !== 'football') return;
+      setDrive('linear', Math.round(10 * beta));
+      setDrive('turn', Math.round(10 * turn));
+    },
+    stop,
+    fire: () => { if (mode.value === 'football') referee.fire(); },
+    nextCamera,
+    orbit: viewer.orbitCamera,
+  });
   mode.addEventListener('change', () => {
     score.textContent = '';
     viewer.reload();

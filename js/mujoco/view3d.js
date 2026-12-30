@@ -133,6 +133,14 @@ export function createView(canvas, o = {}) {
 
   function setCamera(mode) { camMode = mode; snapCamera(); }
 
+  function orbit(yaw, pitch) {                              // third person only: rad around and above the target
+    if (!sim || camMode === 'fps') return;
+    const s = new THREE.Spherical().setFromVector3(offset.copy(camera.position).sub(controls.target));
+    s.theta += yaw;
+    s.phi = Math.max(0.15, Math.min(1.5, s.phi + pitch));
+    camera.position.copy(controls.target).add(offset.setFromSpherical(s));
+  }
+
   function turnCamera(dt) {
     if (sim.data.time < camTime) snapCamera();              // reset
     camTime = sim.data.time;
@@ -277,5 +285,5 @@ export function createView(canvas, o = {}) {
 
   function dispose() { mq.removeEventListener('change', refreshColors); clearMeshes(); controls.dispose(); renderer.dispose(); }
 
-  return { setSim, setCamera, update, refreshColors, dispose, timings };
+  return { setSim, setCamera, orbit, update, refreshColors, dispose, timings };
 }

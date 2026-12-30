@@ -180,6 +180,7 @@ export async function mountRobotViewer(root, opts = {}) {
     return {
       setCommand(f) { command = f; },
       setCamera: view.setCamera,
+      orbitCamera: view.orbit,
       reload() { return load(select.value); },          // recompiles the current robot, e.g. after opts.edit changed
       dispose() {
         cancelAnimationFrame(raf); io.disconnect(); document.removeEventListener('visibilitychange', restart);
