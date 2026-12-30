@@ -87,10 +87,11 @@ description: "Play football with a simulated walking robot in your browser: driv
       left: .5rem; bottom: .5rem; width: clamp(96px, 28vw, 140px); aspect-ratio: 1; box-sizing: border-box;
       background: #0006; border: 1px solid #fff4; border-radius: 50%; touch-action: none; }
     .drive-stick span { width: 40%; aspect-ratio: 1; border-radius: 50%; background: #4493f8cc; border: 1px solid #fff; }
-    /* gauges side by side, above a thumb-sized Fire button; the stick stays where it is left */
-    .drive-hud { display: grid; grid-template-columns: auto auto; justify-items: end; }
-    .gauge { grid-row: 1; }
-    .drive-buttons { grid-row: 2; grid-column: 1 / -1; flex-direction: row; }
+    /* gauges stacked as one panel, above thumb-sized buttons; the stick stays where it is left */
+    .drive-hud { display: grid; justify-items: end; gap: 0; }
+    .gauge[data-role="linear"] { grid-row: 1; border-radius: 12px 12px 0 0; }
+    .gauge[data-role="turn"] { grid-row: 2; border-radius: 0 0 12px 12px; }
+    .drive-buttons { grid-row: 3; flex-direction: row; margin-top: .5rem; }
     .drive-hud .drive-button { width: 64px; height: 64px; font-size: 1.6rem; border-radius: 50%; touch-action: manipulation; }
   }
   .fetch-help h3 { margin: 1.5rem 0 .5rem; }
