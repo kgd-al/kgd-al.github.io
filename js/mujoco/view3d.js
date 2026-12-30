@@ -285,5 +285,13 @@ export function createView(canvas, o = {}) {
 
   function dispose() { mq.removeEventListener('change', refreshColors); clearMeshes(); controls.dispose(); renderer.dispose(); }
 
-  return { setSim, setCamera, orbit, update, refreshColors, dispose, timings };
+  // MuJoCo world point as seen by the camera: view-space x (right), y (up) and whether it is on screen
+  const seen = new THREE.Vector3();
+  function project(x, y, z) {
+    seen.set(x, z, -y).applyMatrix4(camera.matrixWorldInverse);
+    const h = -seen.z * Math.tan(camera.fov * Math.PI / 360);
+    return { x: seen.x, y: seen.y, visible: h > 0 && Math.abs(seen.x) <= h * camera.aspect && Math.abs(seen.y) <= h };
+  }
+
+  return { setSim, setCamera, orbit, project, update, refreshColors, dispose, timings };
 }

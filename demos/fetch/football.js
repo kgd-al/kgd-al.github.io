@@ -82,10 +82,11 @@ export function addFootball(xml) {
 /**
  * Drops the ball, counts goals and works the mouth: it grabs the ball on touch, until release() or fire().
  * fire() shoots a held ball straight ahead.
- * Call update(sim) at the control rate; returns the score.
+ * A game lasts duration s of sim time, counted only while driving.
+ * Call update(sim, driving) at the control rate; returns the score.
  */
 export function createReferee(random = Math.random) {
-  let score = 0, last = Infinity, model = null, holding = false, asked = null, released = null, scored = null;
+  let duration = 120, score = 0, left = duration, last = Infinity, model = null, holding = false, asked = null, released = null, scored = null;
   const drop = ({ model: m, data }) => {
     const q = m.nq - 7, v = m.nv - 6;                              // the ball's free joint is the last one
     const pos = [0.3 + 0.7 * random(), (random() - 0.5) * 1.2, 0.4, 1, 0, 0, 0];
@@ -111,13 +112,23 @@ export function createReferee(random = Math.random) {
     holding = touch && released === null;
     data.ctrl[m.nu - 1] = released === null ? 1 : 0;           // always on: a flickering touch must not let go
   }
+  const reset = () => { score = 0; left = duration; asked = null; released = null; scored = null; };
   return {
+    get over() { return left <= 0; },
+    get left() { return left; },
+    // new game, started by the next update
+    restart(seconds = duration) { duration = seconds; model = null; reset(); },
+    ball(sim) {
+      const q = sim.model.nq - 7;
+      return sim.model === model ? [...sim.data.qpos.slice(q, q + 3)] : null;
+    },
     get holding() { return holding; },
     release() { asked = 'drop'; },
-    fire() { asked = 'fire'; },
-    update(sim) {
+    fire() { if (left > 0) asked = 'fire'; },
+    update(sim, driving) {
       const { data } = sim;
-      if (sim.model !== model || data.time < last) { model = sim.model; score = 0; asked = null; released = null; scored = null; drop(sim); }   // new robot or reset
+      if (sim.model !== model || data.time < last) { model = sim.model; reset(); drop(sim); }   // new game, robot or reset
+      else if (left <= 0) { /* game over: nothing counts */ }
       else if (scored !== null) {
         if (data.time - scored > CHEER) { scored = null; drop(sim); }
       } else {
@@ -125,6 +136,7 @@ export function createReferee(random = Math.random) {
         if (x > HX + R && Math.abs(y) < GOAL_HW && z < 4 * H) { score++; scored = data.time; }
         else if (Math.abs(x) > HX + GOAL_DEPTH + 0.2 || Math.abs(y) > HY + 0.2) drop(sim);      // out of bounds
       }
+      if (driving && data.time > last) left = Math.max(0, left - (data.time - last));
       suck(sim);
       last = data.time;
       return score;

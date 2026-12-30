@@ -13,6 +13,58 @@ const fire = root.querySelector('[data-role="fire"]');
 const referee = createReferee();
 const goal = root.querySelector('[data-role="goal"]');
 let goals = 0;
+const tally = root.querySelector('[data-role="goals"]');
+const clock = root.querySelector('[data-role="clock"]');
+const end = root.querySelector('[data-role="end"]');
+const again = root.querySelector('[data-role="again"]');
+const final = root.querySelector('[data-role="final"]');
+const pointer = root.querySelector('[data-role="ball-arrow"]');
+const duration = root.querySelector('[data-role="time"]');
+const durationLabel = root.querySelector('[data-role="time-label"]');
+let ended = 0;                            // ms, when the end screen appeared
+
+// --- scoreboard and end screen
+const format = seconds => {
+  const s = Math.ceil(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+function board(n) {
+  const time = format(referee.left);
+  if (tally.textContent !== String(n)) tally.textContent = n;
+  if (clock.textContent !== time) clock.textContent = time;
+  clock.classList.toggle('low', referee.left <= 10);
+  if (!referee.over || !end.hidden) return;
+  stop();
+  unpress();
+  final.textContent = `${n} goal${n === 1 ? '' : 's'}`;
+  end.hidden = false;
+  ended = performance.now();
+  again.focus({ preventScroll: true });
+}
+
+function newGame() {
+  referee.restart(Number(duration.value));
+  goals = 0;
+  end.hidden = true;
+  score.hidden = durationLabel.hidden = mode.value !== 'football';
+  tally.textContent = '0';
+  clock.textContent = format(referee.left);
+  clock.classList.remove('low');
+}
+
+// --- offscreen ball: an arrow on the edge of the stage, pointing its way
+function point(viewer) {
+  const sim = viewer.sim;
+  const ball = mode.value === 'football' && !referee.over && sim && referee.ball(sim);
+  const p = ball && viewer.project(...ball);
+  pointer.hidden = !p || p.visible;
+  if (pointer.hidden) return;
+  const { clientWidth: w, clientHeight: h } = stage;
+  const k = 1 / Math.max(Math.abs(p.x) / w, Math.abs(p.y) / h, 1e-9);   // out to the edge
+  pointer.style.left = `${50 + 45 * k * p.x / w}%`;
+  pointer.style.top = `${Math.max(16, 50 - 45 * k * p.y / h)}%`;
+  pointer.style.setProperty('--angle', `${Math.atan2(-p.y, p.x)}rad`);
+}
 
 function cheer() {
   goal.classList.remove('show');
@@ -35,7 +87,7 @@ const drive = { linear: 0, turn: 0 };
 const KEYS = { ArrowUp: ['linear', 1], ArrowDown: ['linear', -1], ArrowRight: ['turn', 1], ArrowLeft: ['turn', -1] };
 
 function setDrive(name, steps) {
-  drive[name] = Math.max(-10, Math.min(10, steps));
+  drive[name] = referee.over ? 0 : Math.max(-10, Math.min(10, steps));
   setArc(name, 'asked', drive[name] / 10);
 }
 const stop = () => { setDrive('linear', 0); setDrive('turn', 0); centreStick(); };
@@ -56,6 +108,7 @@ const unpress = () => Object.values(BUTTONS).forEach(b => b.classList.remove('pr
 
 const driving = e => mode.value === 'football' && (e.key in KEYS || [' ', 'd', 'f', 'enter'].includes(e.key.toLowerCase()))
   && !(e.altKey || e.ctrlKey || e.metaKey)
+  && !(e.target === again && !e.repeat && [' ', 'Enter'].includes(e.key))    // presses the button
   && !(e.key === 'Enter' && e.target !== document.body && !root.contains(e.target));    // links elsewhere on the page
 const stepDrive = key => { const [name, step] = KEYS[key]; setDrive(name, drive[name] + step); };
 addEventListener('keydown', e => {
@@ -72,7 +125,9 @@ addEventListener('keyup', e => {
   if (driving(e)) e.preventDefault();
 });
 addEventListener('blur', unpress);        // the keyup goes elsewhere
-root.querySelector('[data-role="reset"]').addEventListener('click', stop);
+root.querySelector('[data-role="reset"]').addEventListener('click', () => { newGame(); stop(); });
+root.querySelector('[data-role="robot"]').addEventListener('change', () => { newGame(); stop(); });
+again.addEventListener('click', () => root.querySelector('[data-role="reset"]').click());
 stopButton.addEventListener('click', stop);
 fire.addEventListener('click', () => referee.fire());
 // a second finger (the first one on the joystick) may not produce a click
@@ -130,6 +185,17 @@ addEventListener('keydown', e => {
   if (!e.repeat) nextCamera();
 });
 
+// --- duration of a game, cached too. Changing it starts a new game.
+try {
+  const saved = localStorage.getItem('fetch.time');
+  if ([...duration.options].some(o => o.value === saved)) duration.value = saved;
+} catch { /* storage unavailable */ }
+duration.addEventListener('change', () => {
+  try { localStorage.setItem('fetch.time', duration.value); } catch { /* storage unavailable */ }
+  duration.blur();                        // give the arrow keys back to the robot
+  root.querySelector('[data-role="reset"]').click();
+});
+
 // One entry per mode. world: edits the robot's MJCF at load time.
 // command: (sim) => {alpha, beta}, polled at the control rate.
 // alpha: -1 (right) .. 1 (left); beta: -1 (reverse) .. 1 (forward).
@@ -141,13 +207,13 @@ const MODES = {
   football: {
     world: addFootball,
     command: sim => {
-      const n = referee.update(sim);
+      const n = referee.update(sim, drive.linear !== 0);
       if (n > goals) cheer();
       goals = n;
-      const text = `Goals: ${n}`;
-      if (score.textContent !== text) score.textContent = text;
+      board(n);
       fire.disabled = !referee.holding;                   // lit while the robot has the ball
       measure(sim);
+      if (referee.over) return { alpha: 0, beta: 0 };
       return { alpha: -drive.turn / 10, beta: drive.linear / 10 };
     },
   },
@@ -158,8 +224,10 @@ try {
   const saved = localStorage.getItem('fetch.mode');
   if (Object.hasOwn(MODES, saved)) mode.value = saved;
 } catch { /* storage unavailable */ }
+newGame();
 hud.hidden = stick.hidden = mode.value !== 'football';
 mode.addEventListener('change', () => {
+  newGame();
   stop();
   unpress();
   hud.hidden = stick.hidden = mode.value !== 'football';
@@ -183,12 +251,15 @@ mountRobotViewer(root, {
       setDrive('turn', Math.round(10 * turn));
     },
     stop,
-    fire: () => { if (mode.value === 'football') referee.fire(); },
+    fire: () => {
+      if (mode.value !== 'football') return;
+      if (!referee.over) referee.fire();
+      else if (performance.now() - ended > 1000) again.click();    // not by a late shot
+    },
     nextCamera,
     orbit: viewer.orbitCamera,
   });
-  mode.addEventListener('change', () => {
-    score.textContent = '';
-    viewer.reload();
-  });
+  mode.addEventListener('change', () => viewer.reload());
+  const track = () => { point(viewer); requestAnimationFrame(track); };
+  track();
 }).catch(console.error);

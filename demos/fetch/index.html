@@ -14,15 +14,30 @@ description: "TODO one-sentence summary"
   }
   .fetch-demo { width: min(720px, calc(100vw - 32px)); margin: 0 auto; }
   .fetch-demo canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: 8px; }
+  .fetch-controls [hidden] { display: none; }
   .fetch-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: .75rem; }
   .fetch-controls select, .fetch-controls button { font: inherit; color: inherit; background: transparent;
     border: 1px solid var(--border); border-radius: 999px; padding: .25rem .75rem; }
   .fetch-stage { position: relative; }
   .fetch-stage:fullscreen { background: #181c24; }
   .fetch-stage:fullscreen canvas { width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; }
-  .fetch-score { position: absolute; top: .5rem; left: 50%; transform: translateX(-50%); color: #e6edf3;
-    text-shadow: 0 0 4px #000; white-space: nowrap; pointer-events: none; }
-  .fetch-full { position: absolute; top: .5rem; right: .5rem; font-size: 1.1rem; line-height: 1; padding: .35rem .5rem;
+  .fetch-score { position: absolute; top: .5rem; left: 50%; transform: translateX(-50%); display: flex; gap: 1rem;
+    padding: .2rem .9rem; color: #e6edf3; background: #0008; border: 1px solid #fff4; border-radius: 999px;
+    font-size: 1.2rem; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+  .fetch-score[hidden] { display: none; }
+  .fetch-score .low { color: #ff7b72; }
+  .fetch-ball { position: absolute; width: 2.2rem; height: 2.2rem; margin: -1.1rem; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; background: #000a; border: 2px solid #ffd33d; border-radius: 50%; }
+  .fetch-ball::after { content: ''; position: absolute; inset: 0; transform: rotate(var(--angle)) translateX(1.55rem);
+    margin: auto; width: 0; height: 0; border: .4rem solid transparent; border-left-color: #ffd33d; }
+  .fetch-ball[hidden], .fetch-end[hidden] { display: none; }
+  .fetch-end { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .5rem; align-items: center;
+    justify-content: center; color: #e6edf3; background: #000a; border-radius: 8px; }
+  .fetch-end p { margin: 0; font-size: 1.5rem; }
+  .fetch-end p:first-child { font-size: clamp(2rem, 9vw, 4rem); font-weight: 800; color: #ffd33d; }
+  .fetch-end button { font: inherit; color: #fff; background: #0b5fff; border: 0; border-radius: 999px;
+    padding: .5rem 1.25rem; cursor: pointer; }
+  .fetch-full { position: absolute; z-index: 1; top: .5rem; right: .5rem; font-size: 1.1rem; line-height: 1; padding: .35rem .5rem;
     color: #e6edf3; background: #0008; border: 1px solid #fff4; border-radius: 8px; cursor: pointer; }
   .fetch-stage { --gauge: clamp(80px, 16vw, 190px); --hud: calc((var(--gauge) - .6rem) * 68 / 120 + .6rem); }
   .fetch-goal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0;
@@ -85,20 +100,38 @@ description: "TODO one-sentence summary"
         <option value="far">Third person (far)</option>
       </select>
     </label>
+    <label data-role="time-label">Time
+      <select data-role="time">
+        <option value="30">30 s</option>
+        <option value="60">1 min</option>
+        <option value="120" selected>2 min</option>
+        <option value="300">5 min</option>
+      </select>
+    </label>
     <button type="button" data-role="pause" aria-pressed="false">⏸ Pause</button>
     <button type="button" data-role="reset">↺ Reset</button>
   </div>
 
   <div class="fetch-stage" data-role="stage">
     <canvas data-role="canvas3d" aria-label="3D simulation of the selected robot"></canvas>
-    <div class="fetch-score" data-role="score" aria-live="polite"></div>
+    <div class="fetch-score" data-role="score" hidden>
+      <span title="Goals">⚽ <b data-role="goals" aria-live="polite">0</b></span>
+      <span title="Driving time left">⏱ <b data-role="clock">2:00</b></span>
+    </div>
+    <div class="fetch-ball" data-role="ball-arrow" aria-hidden="true" hidden>⚽</div>
     <div class="fetch-goal" data-role="goal" aria-hidden="true">GOAL!</div>
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
     <div class="drive-stick" data-role="stick" aria-label="Joystick: drag to drive" hidden><span></span></div>
     <div class="drive-hud" data-role="hud" hidden>
       <div class="drive-buttons">
         <button type="button" class="drive-button" data-role="stop" aria-label="Stop (Space)" title="Stop (Space)">■</button>
-        <button type="button" class="drive-button" data-role="fire" aria-label="Fire (F or Enter)" title="Fire (F or Enter)" disabled>💥</button>
+        <button type="button" class="drive-button" data-role="fire" aria-label="Fire (F or Enter)" title="Fire (F or Enter)" disabled>
+          <svg viewBox="0 0 24 24" width="1.4em" height="1.4em" aria-hidden="true" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3 7 13l-2 6 5 2 1-3 4-1v-3l-4-2-3-9z" fill="currentColor"/>
+            <circle cx="19" cy="17" r="3.5"/><path d="M17 10l2-2M20 11.500l2-1"/>
+          </svg>
+        </button>
       </div>
       <svg class="gauge" data-role="linear" viewBox="0 0 120 68" role="img" aria-label="Speed: requested and actual">
         <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="asked" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="real" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
@@ -112,6 +145,11 @@ description: "TODO one-sentence summary"
         <g class="key" data-key="ArrowLeft"><rect x="43" y="48" width="16" height="16" rx="3"/><text x="51" y="61">←</text></g>
         <g class="key" data-key="ArrowRight"><rect x="61" y="48" width="16" height="16" rx="3"/><text x="69" y="61">→</text></g>
       </svg>
+    </div>
+    <div class="fetch-end" data-role="end" role="alertdialog" aria-label="Game over" hidden>
+      <p>Time!</p>
+      <p data-role="final"></p>
+      <button type="button" data-role="again">↺ Play again</button>
     </div>
   </div>
 
@@ -145,10 +183,10 @@ TODO list:
       - [x] F/Enter for fire
     - [x] gamepad
     - [x] Mobile (touch)
-  - [ ] Offscreen ball indicator
-  - [ ] Timer (120 s ) only when beta != 0
-  - [ ] End screen (with reset)
-  - [ ] Prettier score keeping
+  - [x] Offscreen ball indicator
+  - [x] Timer (120 s ) only when beta != 0
+  - [x] End screen (with reset)
+  - [x] Prettier score keeping
 - [ ] Text section underneath robot and mode. With custom description
 - [ ] fetch:
   - [ ] humanoid + animation
