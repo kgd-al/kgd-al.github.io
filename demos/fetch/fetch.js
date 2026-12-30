@@ -196,6 +196,35 @@ duration.addEventListener('change', () => {
   root.querySelector('[data-role="reset"]').click();
 });
 
+// --- texts under the selectors. The task's depends on the mode, the robot's on its morphology.
+const ROBOTS = {
+  'elb-6': 'Evolved body: its shape and its controller were optimised together.',
+  spider: 'Fixed body: a predefined spider shape, only the controller was optimised.',
+};
+const TASKS = {
+  walk: 'Autonomous: the robot walks straight ahead on its own. Just watch.',
+  football: 'Manual: you choose speed and steering, the controller moves the legs. Grab the ball and score.',
+};
+const robot = root.querySelector('[data-role="robot"]');
+const help = root.querySelector('[data-role="help"]');
+function describe() {
+  root.querySelector('[data-role="robot-text"]').textContent = ROBOTS[robot.value] ?? '';
+  root.querySelector('[data-role="mode-text"]').textContent = TASKS[mode.value] ?? '';
+  for (const item of help.querySelectorAll('[data-football]')) item.hidden = mode.value !== 'football';
+}
+robot.addEventListener('change', describe);
+mode.addEventListener('change', describe);
+
+// the gamepad's controls only show once the browser sees one, i.e. after a button press
+function padHelp() {
+  const pad = [...(navigator.getGamepads?.() ?? [])].some(Boolean);
+  help.querySelector('[data-role="pad-help"]').hidden = !pad;
+  help.querySelector('[data-role="pad-hint"]').hidden = pad;
+}
+addEventListener('gamepadconnected', padHelp);
+addEventListener('gamepaddisconnected', padHelp);
+padHelp();
+
 // One entry per mode. world: edits the robot's MJCF at load time.
 // command: (sim) => {alpha, beta}, polled at the control rate.
 // alpha: -1 (right) .. 1 (left); beta: -1 (reverse) .. 1 (forward).
@@ -224,6 +253,7 @@ try {
   const saved = localStorage.getItem('fetch.mode');
   if (Object.hasOwn(MODES, saved)) mode.value = saved;
 } catch { /* storage unavailable */ }
+describe();
 newGame();
 hud.hidden = stick.hidden = mode.value !== 'football';
 mode.addEventListener('change', () => {
@@ -242,6 +272,7 @@ mountRobotViewer(root, {
   edit: xml => MODES[mode.value].world(addParts(xml)),
   command: sim => MODES[mode.value].command(sim),
 }).then(viewer => {
+  describe();                             // the robot list is filled by now
   viewer.setCamera(camera.value);
   camera.addEventListener('change', () => viewer.setCamera(camera.value));
   watchGamepad({

@@ -15,7 +15,11 @@ description: "TODO one-sentence summary"
   .fetch-demo { width: min(720px, calc(100vw - 32px)); margin: 0 auto; }
   .fetch-demo canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: 8px; }
   .fetch-controls [hidden] { display: none; }
-  .fetch-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: .75rem; }
+  .fetch-controls { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .75rem; }
+  .fetch-pick { display: grid; grid-template-columns: 14rem 1fr; gap: .25rem .75rem; align-items: center; }
+  .fetch-pick p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.35; }
+  .fetch-row { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
+  @media (max-width: 560px) { .fetch-pick { grid-template-columns: 1fr; } }
   .fetch-controls select, .fetch-controls button { font: inherit; color: inherit; background: transparent;
     border: 1px solid var(--border); border-radius: 999px; padding: .25rem .75rem; }
   .fetch-stage { position: relative; }
@@ -80,36 +84,50 @@ description: "TODO one-sentence summary"
     .drive-buttons { grid-row: 2; grid-column: 1 / -1; flex-direction: row; }
     .drive-hud .drive-button { width: 64px; height: 64px; font-size: 1.6rem; border-radius: 50%; touch-action: manipulation; }
   }
+  .fetch-help h3 { margin: 1.5rem 0 .5rem; }
+  .fetch-help h4 { margin: .75rem 0 .25rem; }
+  .fetch-help [hidden], .fetch-help .coarse { display: none; }
+  @media (pointer: coarse) { .fetch-help .coarse { display: block; } .fetch-help .fine { display: none; } }
   .fetch-disclaimer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .82rem; }
 </style>
 
 <div class="fetch-demo" data-fetch-demo data-robots="/assets/apets/robots/">
   <div class="fetch-controls">
-    <label>Robot <select data-role="robot"></select></label>
-    <label>Mode
-      <select data-role="mode">
-        <option value="walk">Walk</option>
-        <option value="football">Football</option>
-        <option value="fetch" disabled>Fetch (coming soon)</option>
-      </select>
-    </label>
-    <label>Camera <kbd>Tab</kbd>
-      <select data-role="camera">
-        <option value="fps">First person</option>
-        <option value="close" selected>Third person (close)</option>
-        <option value="far">Third person (far)</option>
-      </select>
-    </label>
-    <label data-role="time-label">Time
-      <select data-role="time">
-        <option value="30">30 s</option>
-        <option value="60">1 min</option>
-        <option value="120" selected>2 min</option>
-        <option value="300">5 min</option>
-      </select>
-    </label>
-    <button type="button" data-role="pause" aria-pressed="false">⏸ Pause</button>
-    <button type="button" data-role="reset">↺ Reset</button>
+    <div class="fetch-pick">
+      <label>Robot <select data-role="robot"></select></label>
+      <p data-role="robot-text" aria-live="polite"></p>
+    </div>
+    <div class="fetch-pick">
+      <label>Mode
+        <select data-role="mode">
+          <option value="walk">Walk</option>
+          <option value="football">Football</option>
+          <option value="fetch" disabled>Fetch (coming soon)</option>
+        </select>
+      </label>
+      <p data-role="mode-text" aria-live="polite"></p>
+    </div>
+    <div class="fetch-row">
+      <label>Camera <kbd>Tab</kbd>
+        <select data-role="camera">
+          <option value="fps">First person</option>
+          <option value="close" selected>Third person (close)</option>
+          <option value="far">Third person (far)</option>
+        </select>
+      </label>
+      <label data-role="time-label">Time
+        <select data-role="time">
+          <option value="30">30 s</option>
+          <option value="60">1 min</option>
+          <option value="120" selected>2 min</option>
+          <option value="300">5 min</option>
+        </select>
+      </label>
+    </div>
+    <div class="fetch-row">
+      <button type="button" data-role="pause" aria-pressed="false">⏸ Pause</button>
+      <button type="button" data-role="reset">↺ Reset</button>
+    </div>
   </div>
 
   <div class="fetch-stage" data-role="stage">
@@ -153,6 +171,41 @@ description: "TODO one-sentence summary"
     </div>
   </div>
 
+  <section class="fetch-help" data-role="help">
+    <h3>Controls</h3>
+    <div class="fine">
+      <h4>Keyboard and mouse</h4>
+      <ul>
+        <li data-football><kbd>↑</kbd> <kbd>↓</kbd> speed up, slow down or reverse, in steps of 10% (hold to repeat)</li>
+        <li data-football><kbd>←</kbd> <kbd>→</kbd> steer, in the same steps. The robot must be moving to turn</li>
+        <li data-football><kbd>Space</kbd> stop</li>
+        <li data-football><kbd>F</kbd> or <kbd>Enter</kbd> shoot, <kbd>D</kbd> let go of the ball</li>
+        <li><kbd>Tab</kbd> next camera</li>
+        <li>Drag to look around, scroll to zoom (third person)</li>
+      </ul>
+    </div>
+    <div class="coarse">
+      <h4>Touch</h4>
+      <ul>
+        <li data-football>Joystick: drive. It stays where you leave it, and the robot must be moving to turn</li>
+        <li data-football>■ stop, ball button: shoot</li>
+        <li>Camera: use the selector above</li>
+        <li>Drag the view to look around, pinch to zoom (third person)</li>
+      </ul>
+    </div>
+    <div data-role="pad-help" hidden>
+      <h4>Gamepad (Xbox layout)</h4>
+      <ul>
+        <li data-football>Hold <kbd>RT</kbd> to go forward, <kbd>LT</kbd> to reverse; letting go stops</li>
+        <li data-football>Left stick: steer while moving</li>
+        <li data-football><kbd>A</kbd> shoot, or play again once the time is up</li>
+        <li>Right stick: look around (third person)</li>
+        <li><kbd>Select</kbd> next camera</li>
+      </ul>
+    </div>
+    <p data-role="pad-hint">A gamepad also works: press one of its buttons to see its controls.</p>
+  </section>
+
   <footer class="fetch-disclaimer">
     This page, including its layout and code, was drafted with the help of Claude (Anthropic) in December 2026.
     It is a live MuJoCo simulation running in your browser with evolved controllers; it is illustrative
@@ -187,13 +240,13 @@ TODO list:
   - [x] Timer (120 s ) only when beta != 0
   - [x] End screen (with reset)
   - [x] Prettier score keeping
-  - [ ] Control explanation (keyboard, gamepad, mobile)
-  - [ ] Better control layout:
-    - [ ] Robot + desc
-    - [ ] Mode + desc
-    - [ ] Camera [Tab] + Time
-    - [ ] Pause + reset
-- [ ] Text section underneath robot and mode. With custom description
+  - [x] Control explanation (keyboard, gamepad, mobile)
+  - [x] Better control layout:
+    - [x] Robot + desc
+    - [x] Mode + desc
+    - [x] Camera [Tab] + Time
+    - [x] Pause + reset
+- [x] Text section underneath robot and mode. With custom description
 - [ ] fetch:
   - [ ] humanoid + animation
   - [ ] desktop, gamepad, mobile controls
