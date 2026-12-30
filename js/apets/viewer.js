@@ -182,6 +182,7 @@ export async function mountRobotViewer(root, opts = {}) {
       setCamera: view.setCamera,
       orbitCamera: view.orbit,
       project: view.project,
+      paint: view.paint,
       get sim() { return sim; },
       reload() { return load(select.value); },          // recompiles the current robot, e.g. after opts.edit changed
       dispose() {

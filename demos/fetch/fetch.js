@@ -3,6 +3,7 @@ import { addFootball, createReferee } from './football.js';
 import { addParts } from './body.js';
 import { mountStick } from './stick.js';
 import { watchGamepad } from './gamepad.js';
+import { createAuto } from './auto.js';
 
 const root = document.querySelector('[data-fetch-demo]');
 const mode = root.querySelector('[data-role="mode"]');
@@ -13,6 +14,10 @@ const fire = root.querySelector('[data-role="fire"]');
 const referee = createReferee();
 const goal = root.querySelector('[data-role="goal"]');
 let goals = 0;
+const auto = createAuto();
+const autoButton = root.querySelector('[data-role="auto"]');
+let autoOn = false, eyeColour = null;
+const EYE = { manual: [0.95, 0.95, 0.95], seek: [1, 0.8, 0], lost: [0.9, 0.05, 0.05], carry: [0.1, 0.8, 0.2], recover: [0.1, 0.3, 1] };
 const tally = root.querySelector('[data-role="goals"]');
 const clock = root.querySelector('[data-role="clock"]');
 const end = root.querySelector('[data-role="end"]');
@@ -43,6 +48,7 @@ function board(n) {
 }
 
 function newGame() {
+  auto.reset();
   referee.restart(Number(duration.value));
   goals = 0;
   end.hidden = true;
@@ -95,6 +101,7 @@ const stop = () => { setDrive('linear', 0); setDrive('turn', 0); centreStick(); 
 // touch: the joystick sets the requested speeds directly, in the same steps of 10%
 const stick = root.querySelector('[data-role="stick"]');
 const centreStick = mountStick(stick, (x, y) => {
+  setAuto(false);
   setDrive('turn', Math.round(10 * x));
   setDrive('linear', Math.round(10 * y));
 });
@@ -115,6 +122,7 @@ addEventListener('keydown', e => {
   if (!driving(e)) return;
   e.preventDefault();                     // no page scroll, <select> change or button click
   press(e, true);
+  setAuto(false);                         // any driving input takes over, from the current speeds
   if (e.key === ' ') return stop();
   if (e.key.toLowerCase() === 'd') return referee.release();
   if (e.key in KEYS) return stepDrive(e.key);       // auto-repeat counts: one step per keydown
@@ -128,10 +136,45 @@ addEventListener('blur', unpress);        // the keyup goes elsewhere
 root.querySelector('[data-role="reset"]').addEventListener('click', () => { newGame(); stop(); });
 root.querySelector('[data-role="robot"]').addEventListener('change', () => { newGame(); stop(); });
 again.addEventListener('click', () => root.querySelector('[data-role="reset"]').click());
-stopButton.addEventListener('click', stop);
-fire.addEventListener('click', () => referee.fire());
+const takeOver = action => () => { setAuto(false); action(); };
+stopButton.addEventListener('click', takeOver(stop));
+fire.addEventListener('click', takeOver(() => referee.fire()));
 // a second finger (the first one on the joystick) may not produce a click
-fire.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') referee.fire(); });
+fire.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') takeOver(() => referee.fire())(); });
+
+// --- auto player: drives through the same requested speeds, which stay as they are when the user takes over
+function setAuto(on) {
+  if (on === autoOn) return;
+  autoOn = on;
+  autoButton.setAttribute('aria-pressed', String(on));
+  auto.reset();
+  if (on) centreStick();
+  describe();
+}
+autoButton.addEventListener('click', () => { setAuto(!autoOn); autoButton.blur(); });    // keys stay with the robot
+
+function autoDrive(sim) {
+  if (referee.over) return 'manual';
+  let a = { alpha: 0, beta: 0, state: 'seek' };
+  if (referee.cheering) auto.reset();
+  else {
+    const p = 3 * sim.rootBody, r = 9 * sim.rootBody, { xpos, xmat, time } = sim.data;
+    a = auto.step({ time, x: xpos[p], y: xpos[p + 1], yaw: Math.atan2(xmat[r + 3], xmat[r]),
+      ball: referee.ball(sim), holding: referee.holding });
+    if (a.shoot) referee.fire();
+  }
+  setDrive('turn', Math.round(-10 * a.alpha));
+  setDrive('linear', Math.round(10 * a.beta));
+  // red: the ball is out of the +-45 degrees the steering can follow
+  return a.state === 'seek' && Math.abs(a.alpha) >= 1 ? 'lost' : a.state;
+}
+
+addEventListener('keydown', e => {
+  if (e.key.toLowerCase() !== 'a' || mode.value !== 'football' || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target !== document.body && !root.contains(e.target)) return;
+  e.preventDefault();
+  if (!e.repeat) setAuto(!autoOn);
+});
 
 // --- actual speeds, from the motion of the root body
 const TAU = 2;                            // s of sim time, smooths out the gait
@@ -165,7 +208,7 @@ full.addEventListener('click', () => {
   (document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen()).catch(console.error);
 });
 
-// --- camera: combobox, or Tab to cycle (Shift+Tab still moves the focus). Cached like the mode.
+// --- camera: combobox, button in the view, or Tab to cycle (Shift+Tab still moves the focus). Cached like the mode.
 const camera = root.querySelector('[data-role="camera"]');
 function nextCamera() {
   camera.selectedIndex = (camera.selectedIndex + 1) % camera.length;
@@ -178,6 +221,8 @@ try {
 camera.addEventListener('change', () => {
   try { localStorage.setItem('fetch.camera', camera.value); } catch { /* storage unavailable */ }
 });
+const cameraButton = root.querySelector('[data-role="next-camera"]');
+cameraButton.addEventListener('click', () => { nextCamera(); cameraButton.blur(); });
 addEventListener('keydown', e => {
   if (e.key !== 'Tab' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target !== document.body && !root.contains(e.target)) return;    // leave the rest of the page alone
@@ -204,12 +249,13 @@ const ROBOTS = {
 const TASKS = {
   walk: 'Autonomous: the robot walks straight ahead on its own. Just watch.',
   football: 'Manual: you choose speed and steering, the controller moves the legs. Grab the ball and score.',
+  auto: 'Autonomous: a simple program chooses speed and steering from the positions of the robot and the ball (no vision). Eye and diode: yellow tracking the ball, red ball far off to the side, green carrying, blue backing up.',
 };
 const robot = root.querySelector('[data-role="robot"]');
 const help = root.querySelector('[data-role="help"]');
 function describe() {
   root.querySelector('[data-role="robot-text"]').textContent = ROBOTS[robot.value] ?? '';
-  root.querySelector('[data-role="mode-text"]').textContent = TASKS[mode.value] ?? '';
+  root.querySelector('[data-role="mode-text"]').textContent = TASKS[autoOn && mode.value === 'football' ? 'auto' : mode.value] ?? '';
   for (const item of help.querySelectorAll('[data-football]')) item.hidden = mode.value !== 'football';
 }
 robot.addEventListener('change', describe);
@@ -242,6 +288,7 @@ const MODES = {
       board(n);
       fire.disabled = !referee.holding;                   // lit while the robot has the ball
       measure(sim);
+      eyeColour = autoOn ? autoDrive(sim) : 'manual';
       if (referee.over) return { alpha: 0, beta: 0 };
       return { alpha: -drive.turn / 10, beta: drive.linear / 10 };
     },
@@ -255,12 +302,13 @@ try {
 } catch { /* storage unavailable */ }
 describe();
 newGame();
-hud.hidden = stick.hidden = mode.value !== 'football';
+hud.hidden = stick.hidden = autoButton.hidden = mode.value !== 'football';
 mode.addEventListener('change', () => {
   newGame();
   stop();
   unpress();
-  hud.hidden = stick.hidden = mode.value !== 'football';
+  setAuto(false);
+  hud.hidden = stick.hidden = autoButton.hidden = mode.value !== 'football';
   try { localStorage.setItem('fetch.mode', mode.value); } catch { /* storage unavailable */ }
 });
 
@@ -278,19 +326,23 @@ mountRobotViewer(root, {
   watchGamepad({
     drive: (beta, turn) => {
       if (mode.value !== 'football') return;
+      setAuto(false);
       setDrive('linear', Math.round(10 * beta));
       setDrive('turn', Math.round(10 * turn));
     },
     stop,
     fire: () => {
       if (mode.value !== 'football') return;
-      if (!referee.over) referee.fire();
+      if (!referee.over) takeOver(() => referee.fire())();
       else if (performance.now() - ended > 1000) again.click();    // not by a late shot
     },
     nextCamera,
+    toggleAuto: () => { if (mode.value === 'football') setAuto(!autoOn); },
     orbit: viewer.orbitCamera,
   });
   mode.addEventListener('change', () => viewer.reload());
-  const track = () => { point(viewer); requestAnimationFrame(track); };
+  const track = () => { point(viewer); const colour = EYE[mode.value === 'football' && eyeColour || 'manual'];
+    viewer.paint('eye', colour);
+    viewer.paint('led', colour, true); requestAnimationFrame(track); };
   track();
 }).catch(console.error);

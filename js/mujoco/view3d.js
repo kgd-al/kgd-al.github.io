@@ -293,5 +293,17 @@ export function createView(canvas, o = {}) {
     return { x: seen.x, y: seen.y, visible: h > 0 && Math.abs(seen.x) <= h * camera.aspect && Math.abs(seen.y) <= h };
   }
 
-  return { setSim, setCamera, orbit, project, update, refreshColors, dispose, timings };
+  // recolours a geom of the current robot, by name; glow: lit whatever the lighting
+  function paint(name, rgb, glow = false) {
+    const { names, name_geomadr } = sim.model;
+    for (const { g, mesh } of meshes) {
+      let i = name_geomadr[g], n = '';
+      while (names[i]) n += String.fromCharCode(names[i++]);
+      if (n !== name) continue;
+      mesh.material.color.setRGB(...rgb);
+      if (glow) mesh.material.emissive.setRGB(...rgb);
+    }
+  }
+
+  return { setSim, setCamera, orbit, project, paint, update, refreshColors, dispose, timings };
 }

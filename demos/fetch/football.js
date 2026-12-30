@@ -116,6 +116,7 @@ export function createReferee(random = Math.random) {
   return {
     get over() { return left <= 0; },
     get left() { return left; },
+    get cheering() { return scored !== null; },        // ball in the net
     // new game, started by the next update
     restart(seconds = duration) { duration = seconds; model = null; reset(); },
     ball(sim) {

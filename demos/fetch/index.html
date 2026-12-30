@@ -16,7 +16,7 @@ description: "TODO one-sentence summary"
   .fetch-demo canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: 8px; }
   .fetch-controls [hidden] { display: none; }
   .fetch-controls { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .75rem; }
-  .fetch-pick { display: grid; grid-template-columns: 14rem 1fr; gap: .25rem .75rem; align-items: center; }
+  .fetch-pick { display: grid; grid-template-columns: 10rem 1fr; gap: .25rem .75rem; align-items: center; }
   .fetch-pick p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.35; }
   .fetch-row { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
   @media (max-width: 560px) { .fetch-pick { grid-template-columns: 1fr; } }
@@ -44,6 +44,15 @@ description: "TODO one-sentence summary"
   .fetch-full { position: absolute; z-index: 1; top: .5rem; right: .5rem; font-size: 1.1rem; line-height: 1; padding: .35rem .5rem;
     color: #e6edf3; background: #0008; border: 1px solid #fff4; border-radius: 8px; cursor: pointer; }
   .fetch-stage { --gauge: clamp(80px, 16vw, 190px); --hud: calc((var(--gauge) - .6rem) * 68 / 120 + .6rem); }
+  .fetch-auto { position: absolute; top: .5rem; left: .5rem; z-index: 1; font: inherit; line-height: 1; padding: .4rem .6rem;
+    color: #e6edf3; background: #0008; border: 1px solid #fff4; border-radius: 999px; cursor: pointer; }
+  .fetch-auto[aria-pressed="true"] { background: #4493f8; border-color: #fff; }
+  .fetch-auto[hidden] { display: none; }
+  .fetch-cam { position: absolute; top: .5rem; right: 3.2rem; z-index: 1; font: inherit; line-height: 1; padding: .4rem .6rem;
+    color: #e6edf3; background: #0008; border: 1px solid #fff4; border-radius: 999px; cursor: pointer; }
+  .fetch-auto kbd, .fetch-cam kbd { font-size: .7em; color: #e6edf3; background: #fff2; border: 1px solid #fff6;
+    border-radius: 4px; padding: 0 .25em; box-shadow: none; }
+  @media (pointer: coarse) { .fetch-auto kbd, .fetch-cam kbd { display: none; } }
   .fetch-goal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0;
     pointer-events: none; font-size: clamp(2.5rem, 12vw, 6rem); font-weight: 800; color: #ffd33d; text-shadow: 0 0 12px #000; }
   .fetch-goal.show { animation: goal 2s ease-out; }
@@ -102,13 +111,13 @@ description: "TODO one-sentence summary"
         <select data-role="mode">
           <option value="walk">Walk</option>
           <option value="football">Football</option>
-          <option value="fetch" disabled>Fetch (coming soon)</option>
+          <option value="fetch" disabled>Fetch</option>
         </select>
       </label>
       <p data-role="mode-text" aria-live="polite"></p>
     </div>
     <div class="fetch-row">
-      <label>Camera <kbd>Tab</kbd>
+      <label>Camera
         <select data-role="camera">
           <option value="fps">First person</option>
           <option value="close" selected>Third person (close)</option>
@@ -137,6 +146,8 @@ description: "TODO one-sentence summary"
       <span title="Driving time left">⏱ <b data-role="clock">2:00</b></span>
     </div>
     <div class="fetch-ball" data-role="ball-arrow" aria-hidden="true" hidden>⚽</div>
+    <button type="button" class="fetch-auto" data-role="auto" aria-pressed="false" hiddentitle="Auto player (A)">🤖 Auto <kbd>A</kbd></button>
+    <button type="button" class="fetch-cam" data-role="next-camera" aria-label="Next camera (Tab)" title="Next camera (Tab)">📷 <kbd>Tab</kbd></button>
     <div class="fetch-goal" data-role="goal" aria-hidden="true">GOAL!</div>
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
     <div class="drive-stick" data-role="stick" aria-label="Joystick: drag to drive" hidden><span></span></div>
@@ -173,6 +184,7 @@ description: "TODO one-sentence summary"
 
   <section class="fetch-help" data-role="help">
     <h3>Controls</h3>
+    <p data-football>🤖 Auto (top left of the view, <kbd>A</kbd> or gamepad <kbd>X</kbd>) lets the robot play. Any driving or shooting input gives you back control.</p>
     <div class="fine">
       <h4>Keyboard and mouse</h4>
       <ul>
@@ -180,7 +192,8 @@ description: "TODO one-sentence summary"
         <li data-football><kbd>←</kbd> <kbd>→</kbd> steer, in the same steps. The robot must be moving to turn</li>
         <li data-football><kbd>Space</kbd> stop</li>
         <li data-football><kbd>F</kbd> or <kbd>Enter</kbd> shoot, <kbd>D</kbd> let go of the ball</li>
-        <li><kbd>Tab</kbd> next camera</li>
+        <li><kbd>Tab</kbd> or 📷 next camera</li>
+        <li data-football><kbd>A</kbd> auto player on or off</li>
         <li>Drag to look around, scroll to zoom (third person)</li>
       </ul>
     </div>
@@ -189,7 +202,7 @@ description: "TODO one-sentence summary"
       <ul>
         <li data-football>Joystick: drive. It stays where you leave it, and the robot must be moving to turn</li>
         <li data-football>■ stop, ball button: shoot</li>
-        <li>Camera: use the selector above</li>
+        <li>📷 next camera</li>
         <li>Drag the view to look around, pinch to zoom (third person)</li>
       </ul>
     </div>
@@ -201,6 +214,7 @@ description: "TODO one-sentence summary"
         <li data-football><kbd>A</kbd> shoot, or play again once the time is up</li>
         <li>Right stick: look around (third person)</li>
         <li><kbd>Select</kbd> next camera</li>
+        <li data-football><kbd>X</kbd> auto player on or off</li>
       </ul>
     </div>
     <p data-role="pad-hint">A gamepad also works: press one of its buttons to see its controls.</p>

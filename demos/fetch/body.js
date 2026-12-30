@@ -31,6 +31,8 @@ export function addParts(xml) {
 
   const parts = `
     ${eye(edge, c / 2, ghost)}
+    <geom name="led_base" type="cylinder" pos="${edge / 2} 0 ${c + 0.004}" size="0.015 0.004" rgba="0.1 0.1 0.1 1" ${ghost}/>
+    <geom name="led" type="sphere" pos="${edge / 2} 0 ${c + 0.01}" size="0.012" rgba="0.95 0.95 0.95 1" ${ghost}/>
     <body name="mouth">
       <geom name="mouth_visual" type="box" ${onEdge(edge, 0.02, 0.004, H - c, H)} rgba="0.1 0.1 0.1 1" ${ghost}/>
       <geom name="mouth_contact" type="box" ${onEdge(edge, 0.02, 0.012, H - c, H)} group="3" mass="0.001"
