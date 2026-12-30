@@ -248,7 +248,7 @@ const ROBOTS = {
 };
 const TASKS = {
   walk: 'Autonomous: the robot walks straight ahead on its own. Just watch.',
-  football: 'Manual: you choose speed and steering, the controller moves the legs. Grab the ball and score.',
+  football: 'Manual: you choose speed and steering, the controller moves the legs. Grab the ball and score as many goals as you can: the clock only runs while you move.',
   auto: 'Autonomous: a simple program chooses speed and steering from the positions of the robot and the ball (no vision). Eye and diode: yellow tracking the ball, red ball far off to the side, green carrying, blue backing up.',
 };
 const robot = root.querySelector('[data-role="robot"]');
