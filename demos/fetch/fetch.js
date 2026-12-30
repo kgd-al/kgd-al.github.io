@@ -1,6 +1,7 @@
 import { mountRobotViewer } from '../../js/apets/viewer.js';
 import { addFootball, createReferee } from './football.js';
 import { addParts } from './body.js';
+import { mountStick } from './stick.js';
 
 const root = document.querySelector('[data-fetch-demo]');
 const mode = root.querySelector('[data-role="mode"]');
@@ -38,6 +39,13 @@ function setDrive(name, steps) {
 }
 const stop = () => { setDrive('linear', 0); setDrive('turn', 0); };
 
+// touch: the joystick sets the requested speeds directly, in the same steps of 10%
+const stick = root.querySelector('[data-role="stick"]');
+const releaseStick = mountStick(stick, (x, y) => {
+  setDrive('turn', Math.round(10 * x));
+  setDrive('linear', Math.round(10 * y));
+});
+
 // the on-screen button or gauge arrow of each key, lit while the key is down
 const arrow = name => hud.querySelector(`[data-key="${name}"]`);
 const BUTTONS = { ' ': stopButton, f: fire, enter: fire };
@@ -66,6 +74,8 @@ addEventListener('blur', unpress);        // the keyup goes elsewhere
 root.querySelector('[data-role="reset"]').addEventListener('click', stop);
 stopButton.addEventListener('click', stop);
 fire.addEventListener('click', () => referee.fire());
+// a second finger (the first one on the joystick) may not produce a click
+fire.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') referee.fire(); });
 
 // --- actual speeds, from the motion of the root body
 const TAU = 2;                            // s of sim time, smooths out the gait
@@ -145,11 +155,12 @@ try {
   const saved = localStorage.getItem('fetch.mode');
   if (Object.hasOwn(MODES, saved)) mode.value = saved;
 } catch { /* storage unavailable */ }
-hud.hidden = mode.value !== 'football';
+hud.hidden = stick.hidden = mode.value !== 'football';
 mode.addEventListener('change', () => {
+  releaseStick();
   stop();
   unpress();
-  hud.hidden = mode.value !== 'football';
+  hud.hidden = stick.hidden = mode.value !== 'football';
   try { localStorage.setItem('fetch.mode', mode.value); } catch { /* storage unavailable */ }
 });
 

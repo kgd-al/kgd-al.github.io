@@ -52,6 +52,20 @@ description: "TODO one-sentence summary"
   .gauge .key rect { fill: #0008; stroke: #fff6; }
   .gauge .key text { font-size: 13px; }
   .gauge .key.pressed rect { fill: #4493f8; stroke: #fff; }
+  .drive-stick { display: none; }
+  @media (pointer: coarse) {
+    .fetch-stage { --gauge: clamp(64px, 16vw, 190px); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .drive-stick:not([hidden]) { display: flex; align-items: center; justify-content: center; position: absolute;
+      left: .5rem; bottom: .5rem; width: clamp(96px, 28vw, 140px); aspect-ratio: 1; box-sizing: border-box;
+      background: #0006; border: 1px solid #fff4; border-radius: 50%; touch-action: none; }
+    .drive-stick span { width: 40%; aspect-ratio: 1; border-radius: 50%; background: #4493f8cc; border: 1px solid #fff; }
+    /* gauges side by side, above a thumb-sized Fire button; letting go of the stick stops */
+    .drive-hud { display: grid; grid-template-columns: auto auto; justify-items: end; }
+    .gauge { grid-row: 1; }
+    .drive-buttons { grid-row: 2; grid-column: 1 / -1; }
+    .drive-hud [data-role="stop"] { display: none; }
+    .drive-hud [data-role="fire"] { width: 64px; height: 64px; font-size: 1.6rem; border-radius: 50%; touch-action: manipulation; }
+  }
   .fetch-disclaimer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .82rem; }
 </style>
 
@@ -81,6 +95,7 @@ description: "TODO one-sentence summary"
     <div class="fetch-score" data-role="score" aria-live="polite"></div>
     <div class="fetch-goal" data-role="goal" aria-hidden="true">GOAL!</div>
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
+    <div class="drive-stick" data-role="stick" aria-label="Joystick: drag to drive" hidden><span></span></div>
     <div class="drive-hud" data-role="hud" hidden>
       <div class="drive-buttons">
         <button type="button" class="drive-button" data-role="stop" aria-label="Stop (Space)" title="Stop (Space)">■</button>
@@ -130,7 +145,7 @@ TODO list:
       - [x] Feedback on press
       - [x] F/Enter for fire
     - [ ] gamepad 
-    - [ ] Mobile (touch)
+    - [x] Mobile (touch)
   - [ ] Offscreen ball indicator
   - [ ] Timer (120 s ) only when beta != 0
   - [ ] End screen (with reset)
