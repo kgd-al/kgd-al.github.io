@@ -32,20 +32,14 @@ description: "TODO one-sentence summary"
     35% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { @keyframes goal { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
   .drive-hud { position: absolute; right: .5rem; bottom: .5rem; display: flex; gap: .5rem; align-items: flex-end; pointer-events: none; }
-  .drive-keys { position: absolute; left: .5rem; bottom: .5rem; display: grid; gap: .2rem;
-    grid-template: repeat(2, calc(var(--hud) / 2 - .1rem)) / repeat(3, calc(var(--hud) / 2 - .1rem)); }
-  .drive-hud[hidden], .drive-keys[hidden] { display: none; }
-  @media (pointer: coarse) { .drive-keys { display: none; } }
-  .drive-button, .drive-keys button { font: inherit; line-height: 1; padding: 0; color: #e6edf3; background: #0008;
+  .drive-hud[hidden] { display: none; }
+  .drive-buttons { display: flex; flex-direction: column; gap: .2rem; }
+  .drive-button { pointer-events: auto; box-sizing: border-box; width: calc(var(--hud) / 2 - .1rem);
+    height: calc(var(--hud) / 2 - .1rem); padding: 0; display: flex; align-items: center; justify-content: center;
+    font: inherit; font-size: calc(var(--hud) * .24); line-height: 1; color: #e6edf3; background: #0008;
     border: 1px solid #fff4; border-radius: 8px; cursor: pointer; }
-  .drive-button { pointer-events: auto; box-sizing: border-box; width: var(--hud); height: var(--hud); display: flex;
-    flex-direction: column; align-items: center; justify-content: center; gap: .2rem; font-size: calc(var(--hud) * .45); }
-  .drive-button kbd { color: inherit; background: transparent; border: 0; box-shadow: none; padding: 0; font-size: .7rem; }
   .drive-button:disabled { opacity: .4; cursor: default; }
-  .drive-keys [data-key="ArrowUp"] { grid-column: 2; }
-  .drive-keys [data-key="ArrowLeft"] { grid-row: 2; }
-  .drive-button.pressed, .drive-keys button.pressed, .drive-button:not(:disabled):active, .drive-keys button:active {
-    background: #4493f8; border-color: #fff; transform: scale(.92); }
+  .drive-button.pressed, .drive-button:not(:disabled):active { background: #4493f8; border-color: #fff; transform: scale(.92); }
   .gauge { display: block; box-sizing: border-box; width: var(--gauge); fill: none;
     background: #0008; border-radius: 12px; padding: .3rem; }
   .gauge path { stroke-dasharray: 0 400; stroke-dashoffset: -100; transition: stroke-dasharray .5s linear, stroke-dashoffset .5s linear; }
@@ -55,6 +49,9 @@ description: "TODO one-sentence summary"
   .gauge .real.reverse { stroke: #f85149; }
   .gauge .zero { stroke: #e6edf3; stroke-width: 2; }
   .gauge text { fill: #e6edf3; font-size: 20px; text-anchor: middle; }
+  .gauge .key rect { fill: #0008; stroke: #fff6; }
+  .gauge .key text { font-size: 13px; }
+  .gauge .key.pressed rect { fill: #4493f8; stroke: #fff; }
   .fetch-disclaimer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .82rem; }
 </style>
 
@@ -84,22 +81,22 @@ description: "TODO one-sentence summary"
     <div class="fetch-score" data-role="score" aria-live="polite"></div>
     <div class="fetch-goal" data-role="goal" aria-hidden="true">GOAL!</div>
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
-    <div class="drive-keys" data-role="keys" hidden>
-      <button type="button" data-key="ArrowUp" aria-label="Faster">↑</button>
-      <button type="button" data-key="ArrowLeft" aria-label="Turn left">←</button>
-      <button type="button" data-key="ArrowDown" aria-label="Slower">↓</button>
-      <button type="button" data-key="ArrowRight" aria-label="Turn right">→</button>
-    </div>
     <div class="drive-hud" data-role="hud" hidden>
-      <button type="button" class="drive-button" data-role="stop" aria-label="Stop (Space)" title="Stop (Space)">■<kbd>Space</kbd></button>
-      <button type="button" class="drive-button" data-role="fire" aria-label="Fire (F or Enter)" title="Fire (F or Enter)" disabled>💥<kbd>F ⏎</kbd></button>
+      <div class="drive-buttons">
+        <button type="button" class="drive-button" data-role="stop" aria-label="Stop (Space)" title="Stop (Space)">■</button>
+        <button type="button" class="drive-button" data-role="fire" aria-label="Fire (F or Enter)" title="Fire (F or Enter)" disabled>💥</button>
+      </div>
       <svg class="gauge" data-role="linear" viewBox="0 0 120 68" role="img" aria-label="Speed: requested and actual">
         <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="asked" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="real" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
-        <line class="zero" x1="60" y1="3" x2="60" y2="21"/><text x="60" y="62">↕</text>
+        <line class="zero" x1="60" y1="3" x2="60" y2="21"/>
+        <g class="key" data-key="ArrowUp"><rect x="52" y="30" width="16" height="16" rx="3"/><text x="60" y="43">↑</text></g>
+        <g class="key" data-key="ArrowDown"><rect x="52" y="48" width="16" height="16" rx="3"/><text x="60" y="61">↓</text></g>
       </svg>
       <svg class="gauge" data-role="turn" viewBox="0 0 120 68" role="img" aria-label="Turn: requested and actual">
         <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="asked" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="real" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
-        <line class="zero" x1="60" y1="3" x2="60" y2="21"/><text x="60" y="62">↔</text>
+        <line class="zero" x1="60" y1="3" x2="60" y2="21"/>
+        <g class="key" data-key="ArrowLeft"><rect x="43" y="48" width="16" height="16" rx="3"/><text x="51" y="61">←</text></g>
+        <g class="key" data-key="ArrowRight"><rect x="61" y="48" width="16" height="16" rx="3"/><text x="69" y="61">→</text></g>
       </svg>
     </div>
   </div>

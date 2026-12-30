@@ -6,7 +6,6 @@ const root = document.querySelector('[data-fetch-demo]');
 const mode = root.querySelector('[data-role="mode"]');
 const score = root.querySelector('[data-role="score"]');
 const hud = root.querySelector('[data-role="hud"]');
-const keys = root.querySelector('[data-role="keys"]');
 const stopButton = root.querySelector('[data-role="stop"]');
 const fire = root.querySelector('[data-role="fire"]');
 const referee = createReferee();
@@ -39,8 +38,8 @@ function setDrive(name, steps) {
 }
 const stop = () => { setDrive('linear', 0); setDrive('turn', 0); };
 
-// the on-screen button of each key, lit while the key is down
-const arrow = name => keys.querySelector(`[data-key="${name}"]`);
+// the on-screen button or gauge arrow of each key, lit while the key is down
+const arrow = name => hud.querySelector(`[data-key="${name}"]`);
 const BUTTONS = { ' ': stopButton, f: fire, enter: fire };
 for (const name in KEYS) BUTTONS[name.toLowerCase()] = arrow(name);
 const press = (e, down) => BUTTONS[e.key.toLowerCase()]?.classList.toggle('pressed', down);
@@ -64,7 +63,6 @@ addEventListener('keyup', e => {
   if (driving(e)) e.preventDefault();
 });
 addEventListener('blur', unpress);        // the keyup goes elsewhere
-for (const key in KEYS) arrow(key).addEventListener('click', () => stepDrive(key));
 root.querySelector('[data-role="reset"]').addEventListener('click', stop);
 stopButton.addEventListener('click', stop);
 fire.addEventListener('click', () => referee.fire());
@@ -147,11 +145,11 @@ try {
   const saved = localStorage.getItem('fetch.mode');
   if (Object.hasOwn(MODES, saved)) mode.value = saved;
 } catch { /* storage unavailable */ }
-hud.hidden = keys.hidden = mode.value !== 'football';
+hud.hidden = mode.value !== 'football';
 mode.addEventListener('change', () => {
   stop();
   unpress();
-  hud.hidden = keys.hidden = mode.value !== 'football';
+  hud.hidden = mode.value !== 'football';
   try { localStorage.setItem('fetch.mode', mode.value); } catch { /* storage unavailable */ }
 });
 
@@ -159,7 +157,7 @@ mountRobotViewer(root, {
   robots: ['elb-6', 'spider'],
   robot: 'spider',
   store: 'fetch.robot',                       // separate from the paper page's choice
-  arrows: false,                              // the gauges replace them
+  arrows: false,                              // the gauges replace them (3D arrows)
   edit: xml => MODES[mode.value].world(addParts(xml)),
   command: sim => MODES[mode.value].command(sim),
 }).then(viewer => {

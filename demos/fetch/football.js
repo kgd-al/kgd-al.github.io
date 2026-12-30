@@ -6,7 +6,7 @@ const R = 0.05;                             // ball radius
 const GRIP = 5;                             // N, adhesion of the mouth (as in apets-ariel)
 const RELEASE = 1;                          // s, minimal time before grabbing again
 const CHEER = 2;                            // s, the ball stays in the net after a goal
-const SHOT = 2, LIFT = 0.5;                 // m/s, cannon: forward and upward speed of the ball
+const SHOT = 2, LIFT = 0.5;                 // m/s, shot: forward and upward speed of the ball
 
 const box = (name, pos, size, rgba, extra = '') =>
   `<geom name="${name}" type="box" pos="${pos.join(' ')}" size="${size.join(' ')}" rgba="${rgba}" ${extra}/>`;
@@ -92,7 +92,7 @@ export function createReferee(random = Math.random) {
     pos.forEach((x, k) => { data.qpos[q + k] = x; });
     for (let k = 0; k < 6; k++) data.qvel[v + k] = 0;
   };
-  // the cannon overrides the velocity of the ball (of its free joint: linear in the world frame, angular in its own)
+  // a shot overrides the velocity of the ball (of its free joint: linear in the world frame, angular in its own)
   function shoot({ model: m, data, rootBody }) {
     const r = 9 * rootBody, x = data.xmat[r], y = data.xmat[r + 3], n = Math.hypot(x, y) || 1;
     const v = m.nv - 6;

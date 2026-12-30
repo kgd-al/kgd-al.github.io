@@ -17,22 +17,10 @@ function eye(edge, z, ghost) {
   ].join('\n');
 }
 
-// Visual only: the cannon, a stubby barrel with a thick muzzle, sticking out of its mount (the mouth).
-// It must stay behind the face of the contact box, where the ball sits.
-function barrel(edge, z, ghost) {
-  const tube = (name, from, to, r, rgba) => `<geom name="${name}" type="cylinder" pos="${edge + (from + to) / 2} 0 ${z}"
-    zaxis="1 0 0" size="${r} ${(to - from) / 2}" rgba="${rgba}" ${ghost}/>`;
-  return [
-    tube('barrel', 0, 0.02, 0.011, '0.35 0.37 0.4 1'),
-    tube('barrel_muzzle', 0.017, 0.023, 0.015, '0.35 0.37 0.4 1'),
-    tube('barrel_bore', 0.023, 0.0232, 0.006, '0.01 0.01 0.01 1'),
-  ].join('\n');
-}
-
 // The mouth only collides with geoms of conaffinity bit 2 (the ball): it cannot stick to the floor.
 // Its gap reports (and the adhesion pulls) contacts up to 5 cm away: the gait lifts the core a lot.
 
-/** Adds the eye and the mouth (with its cannon) to a robot MJCF. No joints nor actuators: the CPG is unaffected. */
+/** Adds the eye and the mouth to a robot MJCF. No joints nor actuators: the CPG is unaffected. */
 export function addParts(xml) {
   const core = xml.match(/<geom name="[^"]*_core" size="([\d.]+)/);
   const at = xml.search(/<body name="[^"]*_core"/);
@@ -44,9 +32,8 @@ export function addParts(xml) {
   const parts = `
     ${eye(edge, c / 2, ghost)}
     <body name="mouth">
-      ${barrel(edge, H + 0.008 - c, ghost)}
       <geom name="mouth_visual" type="box" ${onEdge(edge, 0.02, 0.004, H - c, H)} rgba="0.1 0.1 0.1 1" ${ghost}/>
-      <geom name="mouth_contact" type="box" ${onEdge(edge, 0.02, 0.024, H - c, H)} group="3" mass="0.001"
+      <geom name="mouth_contact" type="box" ${onEdge(edge, 0.02, 0.012, H - c, H)} group="3" mass="0.001"
             contype="2" conaffinity="0" gap="0.05"/>
     </body>
   `;
