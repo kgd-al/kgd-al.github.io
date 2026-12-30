@@ -4,6 +4,8 @@ import { addParts } from './body.js';
 import { mountStick } from './stick.js';
 import { watchGamepad } from './gamepad.js';
 import { createAuto } from './auto.js';
+import { addLawn } from './lawn.js';
+import { createHuman } from './human.js';
 
 const root = document.querySelector('[data-fetch-demo]');
 const mode = root.querySelector('[data-role="mode"]');
@@ -61,7 +63,8 @@ function newGame() {
 // --- offscreen ball: an arrow on the edge of the stage, pointing its way
 function point(viewer) {
   const sim = viewer.sim;
-  const ball = mode.value === 'football' && !referee.over && sim && referee.ball(sim);
+  const ball = sim && (mode.value === 'fetch' ? human.ball(sim)
+    : mode.value === 'football' && !referee.over && referee.ball(sim));
   const p = ball && viewer.project(...ball);
   pointer.hidden = !p || p.visible;
   if (pointer.hidden) return;
@@ -211,6 +214,7 @@ full.addEventListener('click', () => {
 // --- camera: combobox, button in the view, or Tab to cycle (Shift+Tab still moves the focus). Cached like the mode.
 const camera = root.querySelector('[data-role="camera"]');
 function nextCamera() {
+  if (mode.value === 'fetch') return;       // the human's eyes only
   camera.selectedIndex = (camera.selectedIndex + 1) % camera.length;
   camera.dispatchEvent(new Event('change'));
 }
@@ -224,11 +228,25 @@ camera.addEventListener('change', () => {
 const cameraButton = root.querySelector('[data-role="next-camera"]');
 cameraButton.addEventListener('click', () => { nextCamera(); cameraButton.blur(); });
 addEventListener('keydown', e => {
-  if (e.key !== 'Tab' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (mode.value === 'fetch' || e.key !== 'Tab' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target !== document.body && !root.contains(e.target)) return;    // leave the rest of the page alone
   e.preventDefault();
   if (!e.repeat) nextCamera();
 });
+
+// --- the human of fetch mode: keys (by position, so that WASD also works on AZERTY), drag to look
+const human = createHuman(root);
+const cameraLabel = camera.closest('label');
+addEventListener('keydown', e => {
+  if (mode.value !== 'fetch' || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target !== document.body && !root.contains(e.target)) return;
+  if (!human.key(e.code, true, e.repeat)) return;
+  e.preventDefault();                     // no page scroll, <select> change or button click
+});
+addEventListener('keyup', e => {
+  if (mode.value === 'fetch' && human.key(e.code, false) && (e.target === document.body || root.contains(e.target))) e.preventDefault();
+});
+addEventListener('blur', human.release);
 
 // --- duration of a game, cached too. Changing it starts a new game.
 try {
@@ -248,6 +266,7 @@ const ROBOTS = {
 };
 const TASKS = {
   walk: 'Autonomous: the robot walks straight ahead on its own. Just watch.',
+  fetch: 'You are the human: walk with W A S D or the arrows, drag to look around. Hold Space to charge a throw, release to throw; press it again near the ball to take it back. (Keyboard only for now.)',
   football: 'Manual: you choose speed and steering, the controller moves the legs. Grab the ball and score as many goals as you can: the clock only runs while you move.',
   auto: 'Autonomous: a simple program chooses speed and steering from the positions of the robot and the ball (no vision). Eye and diode: yellow tracking the ball, red ball far off to the side, green carrying, blue backing up.',
 };
@@ -279,6 +298,10 @@ const MODES = {
     world: xml => xml,
     command: () => ({ alpha: 0, beta: 1 }),
   },
+  fetch: {
+    world: addLawn,
+    command: () => ({ alpha: 0, beta: 0 }),     // the dog waits, for now
+  },
   football: {
     world: addFootball,
     command: sim => {
@@ -302,13 +325,19 @@ try {
 } catch { /* storage unavailable */ }
 describe();
 newGame();
-hud.hidden = stick.hidden = autoButton.hidden = mode.value !== 'football';
+function layout() {
+  const fetching = mode.value === 'fetch';
+  hud.hidden = stick.hidden = autoButton.hidden = mode.value !== 'football';
+  cameraLabel.hidden = cameraButton.hidden = fetching;
+  human.show(fetching);
+}
+layout();
 mode.addEventListener('change', () => {
   newGame();
   stop();
   unpress();
   setAuto(false);
-  hud.hidden = stick.hidden = autoButton.hidden = mode.value !== 'football';
+  layout();
   try { localStorage.setItem('fetch.mode', mode.value); } catch { /* storage unavailable */ }
 });
 
@@ -319,9 +348,13 @@ mountRobotViewer(root, {
   arrows: false,                              // the gauges replace them (3D arrows)
   edit: xml => MODES[mode.value].world(addParts(xml)),
   command: sim => MODES[mode.value].command(sim),
+  step: sim => { if (mode.value === 'fetch') human.step(sim); },
 }).then(viewer => {
   describe();                             // the robot list is filled by now
-  viewer.setCamera(camera.value);
+  const aim = () => viewer.setCamera(mode.value === 'fetch' ? 'free' : camera.value);
+  human.attach(viewer);
+  aim();
+  mode.addEventListener('change', aim);
   camera.addEventListener('change', () => viewer.setCamera(camera.value));
   watchGamepad({
     drive: (beta, turn) => {

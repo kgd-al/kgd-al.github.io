@@ -8,7 +8,7 @@ const RELEASE = 1;                          // s, minimal time before grabbing a
 const CHEER = 2;                            // s, the ball stays in the net after a goal
 const SHOT = 2, LIFT = 0.5;                 // m/s, shot: forward and upward speed of the ball
 
-const box = (name, pos, size, rgba, extra = '') =>
+export const box = (name, pos, size, rgba, extra = '') =>
   `<geom name="${name}" type="box" pos="${pos.join(' ')}" size="${size.join(' ')}" rgba="${rgba}" ${extra}/>`;
 
 function pitch() {
@@ -64,8 +64,8 @@ function turf() {
   return g.join('\n');
 }
 
-/** Adds the pitch and ball to a robot MJCF. The ball goes last: the robot's free joint must stay first. */
-export function addFootball(xml) {
+/** Adds a scenery, the ball and the mouth to a robot MJCF. The ball goes last: the robot's free joint must stay first. */
+export function addBall(xml, scenery) {
   const ball = `<body name="ball" pos="0.6 0 0.4">
     <freejoint name="ball"/>
     <geom name="ball" type="sphere" size="${R}" mass="0.02" rgba="1 1 1 1" condim="6" conaffinity="3" friction="1 0.005 0.002"/>
@@ -74,10 +74,12 @@ export function addFootball(xml) {
   const mouth = `<actuator><adhesion name="mouth_sucker" body="mouth" ctrlrange="0 1" gain="${GRIP}"/></actuator>
     <sensor><contact name="mouth_touch" body1="mouth" body2="ball" data="found" num="1"/></sensor>`;
   const i = xml.lastIndexOf('</worldbody>');
-  const out = `${xml.slice(0, i)}${turf()}\n${pitch()}\n${ball}\n${xml.slice(i)}`;
+  const out = `${xml.slice(0, i)}${scenery}\n${ball}\n${xml.slice(i)}`;
   const j = out.lastIndexOf('</mujoco>');
   return `${out.slice(0, j)}${mouth}\n${out.slice(j)}`;
 }
+
+export const addFootball = xml => addBall(xml, `${turf()}\n${pitch()}`);
 
 /**
  * Drops the ball, counts goals and works the mouth: it grabs the ball on touch, until release() or fire().

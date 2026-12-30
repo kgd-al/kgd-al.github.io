@@ -41,7 +41,8 @@ function compileModel(mujoco, xmlText, xmlUrl, meshes) {
 }
 
 export async function loadSim(mujoco, base, name,
-                              { ctrlHz = 20, xml = 'mj_spec.xml', weights = 'weights.npy', command = () => ({ alpha: 0, beta: 1 }), edit = xml => xml } = {}) {
+                              { ctrlHz = 20, xml = 'mj_spec.xml', weights = 'weights.npy', command = () => ({ alpha: 0, beta: 1 }), edit = xml => xml,
+                                step = () => {} } = {}) {
   const get = async (url, kind) => {
     const r = await fetch(url, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${r.status} ${r.url}`);
@@ -82,6 +83,7 @@ export async function loadSim(mujoco, base, name,
           cpg.apply(data.ctrl);
           lanes = cpg.lanes();
         }
+        step(sim);                                  // before every physics step
         mujoco.mj_step(model, data); acc -= stepSize; ran = true;
       }
       return ran ? lanes : null;

@@ -181,6 +181,7 @@ export async function mountRobotViewer(root, opts = {}) {
       setCommand(f) { command = f; },
       setCamera: view.setCamera,
       orbitCamera: view.orbit,
+      lookFrom: view.lookFrom,
       project: view.project,
       paint: view.paint,
       get sim() { return sim; },

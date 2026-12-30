@@ -1,10 +1,10 @@
 ---
-title: "Fetch"
+title: "Interactive Modular Robots"
 label: "Fetch"
 layout: page
 order: 10
 permalink: /fetch
-description: "Play football with a simulated walking robot in your browser: drive it yourself or let it play."
+description: "Play with a simulated modular robot in your browser: drive it yourself, let it play or play with it!"
 # image: /demos/fetch.png
 ---
 <style>
@@ -12,6 +12,7 @@ description: "Play football with a simulated walking robot in your browser: driv
   @media (prefers-color-scheme: dark) {
     :root { --fg: #e6edf3; --muted: #9198a1; --border: #30363d; --accent: #4493f8; --ok: #3fb950; --bad: #f85149; }
   }
+  .fetch-desc { text-align: justify; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 10px; color: var(--muted); font-size: 1.1rem; line-height: 1.35; }
   .fetch-demo { width: min(720px, calc(100vw - 32px)); margin: 0 auto; }
   .fetch-demo canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: 8px; }
   .fetch-controls [hidden] { display: none; }
@@ -41,6 +42,13 @@ description: "Play football with a simulated walking robot in your browser: driv
   .fetch-end p:first-child { font-size: clamp(2rem, 9vw, 4rem); font-weight: 800; color: #ffd33d; }
   .fetch-end button { font: inherit; color: #fff; background: #0b5fff; border: 0; border-radius: 999px;
     padding: .5rem 1.25rem; cursor: pointer; }
+  .fetch-prompt { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); padding: .3rem .9rem;
+    color: #e6edf3; background: #000a; border: 2px solid #ffd33d; border-radius: 999px; white-space: nowrap; pointer-events: none; }
+  .fetch-prompt kbd { color: #1f2328; background: #ffd33d; }
+  .fetch-power { position: absolute; left: 30%; right: 30%; bottom: 8%; height: .7rem; background: #000a;
+    border: 1px solid #fff6; border-radius: 999px; overflow: hidden; pointer-events: none; }
+  .fetch-power span { display: block; height: 100%; width: 0; background: #ffd33d; }
+  .fetch-prompt[hidden], .fetch-power[hidden] { display: none; }
   .fetch-full { position: absolute; z-index: 1; top: .5rem; right: .5rem; font-size: 1.1rem; line-height: 1; padding: .35rem .5rem;
     color: #e6edf3; background: #0008; border: 1px solid #fff4; border-radius: 8px; cursor: pointer; }
   .fetch-stage { --gauge: clamp(80px, 16vw, 190px); --hud: calc((var(--gauge) - .6rem) * 68 / 120 + .6rem); }
@@ -102,6 +110,13 @@ description: "Play football with a simulated walking robot in your browser: driv
 </style>
 
 <div class="fetch-demo" data-fetch-demo data-robots="/assets/apets/robots/">
+  <div class="fetch-desc">
+    Experiment various interaction modes with a canonical spider morphology (where only the controller is evolved)
+    and elb6 (<b>E</b>volved for <b>L</b>ocomotion with <b>B</b>oth morphological and behavioral symmetry, run <b>6</b>/10).
+    <br>
+    The purpose of this demonstration is to show how modular robots can be controlled and interacted with in a simulated environment.
+    Watch them walk freely, control them in a football game, or get to play fetch with you!
+  </div>
   <div class="fetch-controls">
     <div class="fetch-pick">
       <label>Robot <select data-role="robot"></select></label>
@@ -112,7 +127,7 @@ description: "Play football with a simulated walking robot in your browser: driv
         <select data-role="mode">
           <option value="walk">Walk</option>
           <option value="football">Football</option>
-          <option value="fetch" disabled>Fetch</option>
+          <option value="fetch">Fetch</option>
         </select>
       </label>
       <p data-role="mode-text" aria-live="polite"></p>
@@ -150,6 +165,8 @@ description: "Play football with a simulated walking robot in your browser: driv
     <button type="button" class="fetch-auto" data-role="auto" aria-pressed="false" hidden title="Auto player (A)">🤖 Auto <kbd>A</kbd></button>
     <button type="button" class="fetch-cam" data-role="next-camera" aria-label="Next camera (Tab)" title="Next camera (Tab)">📷 <kbd>Tab</kbd></button>
     <div class="fetch-goal" data-role="goal" aria-hidden="true">GOAL!</div>
+    <div class="fetch-prompt" data-role="prompt" aria-live="polite" hidden><kbd>Space</kbd> take the ball</div>
+    <div class="fetch-power" data-role="power" aria-hidden="true" hidden><span></span></div>
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
     <div class="drive-stick" data-role="stick" aria-label="Joystick: drag to drive" hidden><span></span></div>
     <div class="drive-hud" data-role="hud" hidden>

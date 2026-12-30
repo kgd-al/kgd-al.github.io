@@ -95,6 +95,7 @@ export function createView(canvas, o = {}) {
   const eye = { front: 0, height: 0 };                      // first person, from the robot's size
   const look = new THREE.Vector3(), offset = new THREE.Vector3();
   let camMode = null, camYaw = 0, camTime = 0;
+  const free = { x: 0, y: 0, z: 1, yaw: 0, pitch: 0 };       // 'free' camera, MuJoCo frame
   const yawOf = () => { const R = sim.data.xmat, b = 9 * sim.rootBody; return Math.atan2(R[b + 3], R[b]); };
 
   function geomName(m, g) {
@@ -123,9 +124,11 @@ export function createView(canvas, o = {}) {
   function snapCamera() {                                   // straight behind (or in) the robot
     if (!sim || !camMode) return;
     rootPos(root); lastRoot.copy(root); camYaw = yawOf(); camTime = sim.data.time;
-    controls.enabled = camMode !== 'fps';                   // third person can still orbit and zoom
-    camera.fov = camMode === 'fps' ? 70 : 45; camera.updateProjectionMatrix();
-    if (camMode === 'fps') return;
+    const chase = camMode in CHASE;
+    controls.enabled = chase;                               // third person can still orbit and zoom
+    camera.fov = chase ? 45 : 70; camera.updateProjectionMatrix();
+    if (camMode === 'free') return placeFree();
+    if (!chase) return;
     const [d, h] = CHASE[camMode];
     controls.target.set(root.x, 0.1, root.z);
     camera.position.set(root.x - d * Math.cos(camYaw), h, root.z + d * Math.sin(camYaw));
@@ -133,8 +136,17 @@ export function createView(canvas, o = {}) {
 
   function setCamera(mode) { camMode = mode; snapCamera(); }
 
+  function placeFree() {
+    const { x, y, z, yaw, pitch } = free, c = Math.cos(pitch);
+    camera.position.set(x, z, -y);
+    camera.lookAt(look.set(x + c * Math.cos(yaw), z + Math.sin(pitch), -y - c * Math.sin(yaw)));
+  }
+
+  // eye position and direction of the 'free' camera: rad, yaw to the left of +x, pitch up
+  function lookFrom(x, y, z, yaw, pitch) { Object.assign(free, { x, y, z, yaw, pitch }); }
+
   function orbit(yaw, pitch) {                              // third person only: rad around and above the target
-    if (!sim || camMode === 'fps') return;
+    if (!sim || !(camMode in CHASE)) return;
     const s = new THREE.Spherical().setFromVector3(offset.copy(camera.position).sub(controls.target));
     s.theta += yaw;
     s.phi = Math.max(0.15, Math.min(1.5, s.phi + pitch));
@@ -148,7 +160,8 @@ export function createView(canvas, o = {}) {
     turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
     turn *= 1 - Math.exp(-dt / CAM_TAU);
     camYaw += turn;
-    if (camMode === 'fps') {
+    if (camMode === 'free') placeFree();
+    else if (camMode === 'fps') {
       const c = Math.cos(camYaw), s = Math.sin(camYaw);
       camera.position.set(root.x + c * eye.front, eye.height, root.z - s * eye.front);
       camera.lookAt(look.set(camera.position.x + c, eye.height - FPS_DOWN, camera.position.z - s));
@@ -278,7 +291,7 @@ export function createView(canvas, o = {}) {
     resize(); if (!sim) return;
     follow(); if (camMode) turnCamera(dt); motion(dt);
     const t0 = performance.now(); syncGeoms(); const t1 = performance.now();
-    if (camMode !== 'fps') controls.update();
+    if (!camMode || camMode in CHASE) controls.update();
     renderer.render(scene, camera);
     timings.sync = t1 - t0; timings.render = performance.now() - t1;
   }
@@ -305,5 +318,5 @@ export function createView(canvas, o = {}) {
     }
   }
 
-  return { setSim, setCamera, orbit, project, paint, update, refreshColors, dispose, timings };
+  return { setSim, setCamera, lookFrom, orbit, project, paint, update, refreshColors, dispose, timings };
 }
