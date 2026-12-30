@@ -5,6 +5,7 @@ const H = 0.12, T = 0.03;                   // wall half height, half thickness
 const R = 0.05;                             // ball radius
 const GRIP = 5;                             // N, adhesion of the mouth (as in apets-ariel)
 const RELEASE = 1;                          // s, minimal time before grabbing again
+const CHEER = 2;                            // s, the ball stays in the net after a goal
 const SHOT = 2, LIFT = 0.5;                 // m/s, cannon: forward and upward speed of the ball
 
 const box = (name, pos, size, rgba, extra = '') =>
@@ -84,7 +85,7 @@ export function addFootball(xml) {
  * Call update(sim) at the control rate; returns the score.
  */
 export function createReferee(random = Math.random) {
-  let score = 0, last = Infinity, model = null, holding = false, asked = null, released = null;
+  let score = 0, last = Infinity, model = null, holding = false, asked = null, released = null, scored = null;
   const drop = ({ model: m, data }) => {
     const q = m.nq - 7, v = m.nv - 6;                              // the ball's free joint is the last one
     const pos = [0.3 + 0.7 * random(), (random() - 0.5) * 1.2, 0.4, 1, 0, 0, 0];
@@ -116,10 +117,12 @@ export function createReferee(random = Math.random) {
     fire() { asked = 'fire'; },
     update(sim) {
       const { data } = sim;
-      if (sim.model !== model || data.time < last) { model = sim.model; score = 0; asked = null; released = null; drop(sim); }   // new robot or reset
-      else {
+      if (sim.model !== model || data.time < last) { model = sim.model; score = 0; asked = null; released = null; scored = null; drop(sim); }   // new robot or reset
+      else if (scored !== null) {
+        if (data.time - scored > CHEER) { scored = null; drop(sim); }
+      } else {
         const q = sim.model.nq - 7, x = data.qpos[q], y = data.qpos[q + 1], z = data.qpos[q + 2];
-        if (x > HX + R && Math.abs(y) < GOAL_HW && z < 4 * H) { score++; drop(sim); }
+        if (x > HX + R && Math.abs(y) < GOAL_HW && z < 4 * H) { score++; scored = data.time; }
         else if (Math.abs(x) > HX + GOAL_DEPTH + 0.2 || Math.abs(y) > HY + 0.2) drop(sim);      // out of bounds
       }
       suck(sim);

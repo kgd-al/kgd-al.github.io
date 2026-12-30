@@ -24,13 +24,29 @@ description: "TODO one-sentence summary"
     text-shadow: 0 0 4px #000; white-space: nowrap; pointer-events: none; }
   .fetch-full { position: absolute; top: .5rem; right: .5rem; font-size: 1.1rem; line-height: 1; padding: .35rem .5rem;
     color: #e6edf3; background: #0008; border: 1px solid #fff4; border-radius: 8px; cursor: pointer; }
+  .fetch-stage { --gauge: clamp(80px, 16vw, 190px); --hud: calc((var(--gauge) - .6rem) * 68 / 120 + .6rem); }
+  .fetch-goal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0;
+    pointer-events: none; font-size: clamp(2.5rem, 12vw, 6rem); font-weight: 800; color: #ffd33d; text-shadow: 0 0 12px #000; }
+  .fetch-goal.show { animation: goal 2s ease-out; }
+  @keyframes goal { 0% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; transform: scale(1.15); }
+    35% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { @keyframes goal { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }
   .drive-hud { position: absolute; right: .5rem; bottom: .5rem; display: flex; gap: .5rem; align-items: flex-end; pointer-events: none; }
-  .drive-hud[hidden] { display: none; }
-  .drive-stop { pointer-events: auto; cursor: pointer; font: inherit; font-size: .85rem; color: #e6edf3; background: #0008;
-    border: 1px solid #fff4; border-radius: 8px; padding: .25rem .6rem; white-space: nowrap; }
-  .drive-stop kbd { color: inherit; background: transparent; }
-  .drive-stop:disabled { opacity: .4; cursor: default; }
-  .gauge { display: block; width: clamp(80px, 16vw, 190px); fill: none;
+  .drive-keys { position: absolute; left: .5rem; bottom: .5rem; display: grid; gap: .2rem;
+    grid-template: repeat(2, calc(var(--hud) / 2 - .1rem)) / repeat(3, calc(var(--hud) / 2 - .1rem)); }
+  .drive-hud[hidden], .drive-keys[hidden] { display: none; }
+  @media (pointer: coarse) { .drive-keys { display: none; } }
+  .drive-button, .drive-keys button { font: inherit; line-height: 1; padding: 0; color: #e6edf3; background: #0008;
+    border: 1px solid #fff4; border-radius: 8px; cursor: pointer; }
+  .drive-button { pointer-events: auto; box-sizing: border-box; width: var(--hud); height: var(--hud); display: flex;
+    flex-direction: column; align-items: center; justify-content: center; gap: .2rem; font-size: calc(var(--hud) * .45); }
+  .drive-button kbd { color: inherit; background: transparent; border: 0; box-shadow: none; padding: 0; font-size: .7rem; }
+  .drive-button:disabled { opacity: .4; cursor: default; }
+  .drive-keys [data-key="ArrowUp"] { grid-column: 2; }
+  .drive-keys [data-key="ArrowLeft"] { grid-row: 2; }
+  .drive-button.pressed, .drive-keys button.pressed, .drive-button:not(:disabled):active, .drive-keys button:active {
+    background: #4493f8; border-color: #fff; transform: scale(.92); }
+  .gauge { display: block; box-sizing: border-box; width: var(--gauge); fill: none;
     background: #0008; border-radius: 12px; padding: .3rem; }
   .gauge path { stroke-dasharray: 0 400; stroke-dashoffset: -100; transition: stroke-dasharray .5s linear, stroke-dashoffset .5s linear; }
   .gauge .track { stroke: #fff2; stroke-width: 14; stroke-dasharray: none; }
@@ -66,11 +82,17 @@ description: "TODO one-sentence summary"
   <div class="fetch-stage" data-role="stage">
     <canvas data-role="canvas3d" aria-label="3D simulation of the selected robot"></canvas>
     <div class="fetch-score" data-role="score" aria-live="polite"></div>
+    <div class="fetch-goal" data-role="goal" aria-hidden="true">GOAL!</div>
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
+    <div class="drive-keys" data-role="keys" hidden>
+      <button type="button" data-key="ArrowUp" aria-label="Faster">↑</button>
+      <button type="button" data-key="ArrowLeft" aria-label="Turn left">←</button>
+      <button type="button" data-key="ArrowDown" aria-label="Slower">↓</button>
+      <button type="button" data-key="ArrowRight" aria-label="Turn right">→</button>
+    </div>
     <div class="drive-hud" data-role="hud" hidden>
-      <button type="button" class="drive-stop" data-role="stop">Stop<br>■<br><kbd>Space</kbd></button>
-      <button type="button" class="drive-stop" data-role="drop" disabled>Drop<br>⚽<br><kbd>D</kbd></button>
-      <button type="button" class="drive-stop" data-role="fire" disabled>Fire<br>💥<br><kbd>F</kbd></button>
+      <button type="button" class="drive-button" data-role="stop" aria-label="Stop (Space)" title="Stop (Space)">■<kbd>Space</kbd></button>
+      <button type="button" class="drive-button" data-role="fire" aria-label="Fire (F or Enter)" title="Fire (F or Enter)" disabled>💥<kbd>F ⏎</kbd></button>
       <svg class="gauge" data-role="linear" viewBox="0 0 120 68" role="img" aria-label="Speed: requested and actual">
         <path class="track" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="asked" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/><path class="real" d="M10 62 A50 50 0 0 1 110 62" pathLength="200"/>
         <line class="zero" x1="60" y1="3" x2="60" y2="21"/><text x="60" y="62">↕</text>
@@ -102,14 +124,14 @@ TODO list:
   - [x] cameras
   - [x] Speed output
   - [x] cannon (ugly, merge with mouth)
-  - [ ] Buttons:
-    - [ ] Remove drop (redundant)
-    - [ ] Bigger icon (flush with speed gauges)
-  - [ ] Animation on goal scoring
+  - [x] Buttons:
+    - [x] Remove drop (redundant)
+    - [x] Bigger icon (flush with speed gauges)
+  - [x] Animation on goal scoring
   - [ ] Control:
-    - [ ] keyboard
-      - [ ] Feedback on press
-      - [ ] F/Enter for fire
+    - [x] keyboard
+      - [x] Feedback on press
+      - [x] F/Enter for fire
     - [ ] gamepad 
     - [ ] Mobile (touch)
   - [ ] Offscreen ball indicator

@@ -6,9 +6,19 @@ const root = document.querySelector('[data-fetch-demo]');
 const mode = root.querySelector('[data-role="mode"]');
 const score = root.querySelector('[data-role="score"]');
 const hud = root.querySelector('[data-role="hud"]');
-const drop = root.querySelector('[data-role="drop"]');
+const keys = root.querySelector('[data-role="keys"]');
+const stopButton = root.querySelector('[data-role="stop"]');
 const fire = root.querySelector('[data-role="fire"]');
 const referee = createReferee();
+const goal = root.querySelector('[data-role="goal"]');
+let goals = 0;
+
+function cheer() {
+  goal.classList.remove('show');
+  void goal.offsetWidth;                 // reflow: restarts the animation
+  goal.classList.add('show');
+}
+goal.addEventListener('animationend', () => goal.classList.remove('show'));
 
 // --- meters: requested (wide arc) under actual (narrow arc). value: -1 .. 1, from the top
 function setArc(name, kind, value) {
@@ -29,21 +39,34 @@ function setDrive(name, steps) {
 }
 const stop = () => { setDrive('linear', 0); setDrive('turn', 0); };
 
-const driving = e => mode.value === 'football' && (e.key in KEYS || e.key === ' ' || ['d', 'f'].includes(e.key.toLowerCase()))
-  && !(e.altKey || e.ctrlKey || e.metaKey);
+// the on-screen button of each key, lit while the key is down
+const arrow = name => keys.querySelector(`[data-key="${name}"]`);
+const BUTTONS = { ' ': stopButton, f: fire, enter: fire };
+for (const name in KEYS) BUTTONS[name.toLowerCase()] = arrow(name);
+const press = (e, down) => BUTTONS[e.key.toLowerCase()]?.classList.toggle('pressed', down);
+const unpress = () => Object.values(BUTTONS).forEach(b => b.classList.remove('pressed'));
+
+const driving = e => mode.value === 'football' && (e.key in KEYS || [' ', 'd', 'f', 'enter'].includes(e.key.toLowerCase()))
+  && !(e.altKey || e.ctrlKey || e.metaKey)
+  && !(e.key === 'Enter' && e.target !== document.body && !root.contains(e.target));    // links elsewhere on the page
+const stepDrive = key => { const [name, step] = KEYS[key]; setDrive(name, drive[name] + step); };
 addEventListener('keydown', e => {
   if (!driving(e)) return;
   e.preventDefault();                     // no page scroll, <select> change or button click
+  press(e, true);
   if (e.key === ' ') return stop();
   if (e.key.toLowerCase() === 'd') return referee.release();
-  if (e.key.toLowerCase() === 'f') return referee.fire();
-  const [name, step] = KEYS[e.key];       // auto-repeat counts: one step per keydown
-  setDrive(name, drive[name] + step);
+  if (e.key in KEYS) return stepDrive(e.key);       // auto-repeat counts: one step per keydown
+  if (!e.repeat) referee.fire();
 });
-addEventListener('keyup', e => { if (driving(e)) e.preventDefault(); });
+addEventListener('keyup', e => {
+  press(e, false);                        // even with a modifier down, so that nothing stays lit
+  if (driving(e)) e.preventDefault();
+});
+addEventListener('blur', unpress);        // the keyup goes elsewhere
+for (const key in KEYS) arrow(key).addEventListener('click', () => stepDrive(key));
 root.querySelector('[data-role="reset"]').addEventListener('click', stop);
-root.querySelector('[data-role="stop"]').addEventListener('click', stop);
-drop.addEventListener('click', () => referee.release());
+stopButton.addEventListener('click', stop);
 fire.addEventListener('click', () => referee.fire());
 
 // --- actual speeds, from the motion of the root body
@@ -107,9 +130,12 @@ const MODES = {
   football: {
     world: addFootball,
     command: sim => {
-      const text = `Goals: ${referee.update(sim)}`;
+      const n = referee.update(sim);
+      if (n > goals) cheer();
+      goals = n;
+      const text = `Goals: ${n}`;
       if (score.textContent !== text) score.textContent = text;
-      drop.disabled = fire.disabled = !referee.holding;   // lit while the robot has the ball
+      fire.disabled = !referee.holding;                   // lit while the robot has the ball
       measure(sim);
       return { alpha: -drive.turn / 10, beta: drive.linear / 10 };
     },
@@ -121,10 +147,11 @@ try {
   const saved = localStorage.getItem('fetch.mode');
   if (Object.hasOwn(MODES, saved)) mode.value = saved;
 } catch { /* storage unavailable */ }
-hud.hidden = mode.value !== 'football';
+hud.hidden = keys.hidden = mode.value !== 'football';
 mode.addEventListener('change', () => {
   stop();
-  hud.hidden = mode.value !== 'football';
+  unpress();
+  hud.hidden = keys.hidden = mode.value !== 'football';
   try { localStorage.setItem('fetch.mode', mode.value); } catch { /* storage unavailable */ }
 });
 
