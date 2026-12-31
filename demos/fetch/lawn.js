@@ -36,7 +36,7 @@ function hand() {
   return `<body name="hand" mocap="true" pos="-1 0 0.6">
     <geom name="palm" type="ellipsoid" size="0.042 0.035 0.012" ${skin} ${ghost}/>
     ${[-0.024, -0.008, 0.008, 0.024].map((y, i) => limb(`finger_${i}`, `0.025 ${y} 0`, `0.075 ${1.2 * y} 0.02`, 0.008)).join('\n')}
-    ${limb('thumb', '0 0.025 0', '0.035 0.055 0.022', 0.009)}
+    ${limb('thumb', '0 -0.025 0', '0.035 -0.055 0.022', 0.009)}
     ${limb('arm', '-0.04 0 -0.004', '-0.25 -0.05 -0.07', 0.022)}
   </body>`;
 }

@@ -21,7 +21,7 @@ const auto = createAuto();
 const dog = createDog();
 const prompt = root.querySelector('[data-role="prompt"]');
 const autoButton = root.querySelector('[data-role="auto"]');
-let autoOn = false, eyeColour = null;
+let autoOn = false, eyeColour = null, idling = false;
 const EYE = { manual: [0.95, 0.95, 0.95], seek: [1, 0.8, 0], lost: [0.9, 0.05, 0.05], carry: [0.1, 0.8, 0.2], recover: [0.1, 0.3, 1] };
 EYE.wait = EYE.carry;
 EYE.heel = EYE.manual;
@@ -64,6 +64,7 @@ function newGame() {
   tally.parentElement.title = mode.value === 'fetch' ? 'Fetches' : 'Goals';
   prompt.classList.remove('asking');
   eyeColour = null;
+  idling = false;
   tally.textContent = '0';
   clock.textContent = format(referee.left);
   clock.classList.remove('low');
@@ -274,6 +275,7 @@ duration.addEventListener('change', () => {
 const ROBOTS = {
   'elb-6': 'Evolved body: its shape and its controller were optimised together.',
   spider: 'Fixed body: a predefined spider shape, only the controller was optimised.',
+  unitree_go1: 'Fixed body: the Unitree Go1, a commercial robot dog, only the controller was optimised.',
 };
 const TASKS = {
   walk: 'Autonomous: the robot walks straight ahead on its own. Just watch.',
@@ -313,7 +315,8 @@ const MODES = {
     world: addLawn,
     command: sim => {
       if (sim.model.nmocap !== 1) return { alpha: 0, beta: 0 };      // the lawn is not loaded yet
-      const { alpha, beta, state } = dog.update(sim, human.state);
+      const { alpha, beta, state, idle = false } = dog.update(sim, human.state);
+      idling = idle;
       if (tally.textContent !== String(dog.fetches)) tally.textContent = dog.fetches;
       prompt.classList.toggle('asking', state === 'wait');
       eyeColour = state;
@@ -351,7 +354,19 @@ function layout() {
   human.show(fetching);
 }
 layout();
+// The Go1 is too tall to play football.
+function restrict() {
+  const go1 = robot.querySelector('option[value="unitree_go1"]');
+  if (!go1) return false;
+  go1.textContent = 'go1';
+  go1.disabled = mode.value === 'football';
+  if (!go1.disabled || robot.value !== go1.value) return false;
+  robot.value = 'spider';
+  describe();
+  return true;
+}
 mode.addEventListener('change', () => {
+  restrict();                               // before the viewer reloads
   newGame();
   stop();
   unpress();
@@ -361,7 +376,7 @@ mode.addEventListener('change', () => {
 });
 
 mountRobotViewer(root, {
-  robots: ['elb-6', 'spider'],
+  robots: ['elb-6', 'spider', 'unitree_go1'],
   robot: 'spider',
   store: 'fetch.robot',                       // separate from the paper page's choice
   arrows: false,                              // the gauges replace them (3D arrows)
@@ -369,6 +384,7 @@ mountRobotViewer(root, {
   command: sim => MODES[mode.value].command(sim),
   step: sim => { if (mode.value === 'fetch') human.step(sim); },
 }).then(viewer => {
+  if (restrict()) robot.dispatchEvent(new Event('change'));
   describe();                             // the robot list is filled by now
   const aim = () => viewer.setCamera(mode.value === 'fetch' ? 'free' : camera.value);
   human.attach(viewer);
@@ -393,9 +409,9 @@ mountRobotViewer(root, {
     orbit: viewer.orbitCamera,
   });
   mode.addEventListener('change', () => viewer.reload());
-  const track = () => { point(viewer); const colour = EYE[mode.value !== 'walk' && eyeColour || 'manual'];
+  const track = () => { point(viewer); let colour = EYE[mode.value !== 'walk' && eyeColour || 'manual'];
+    if (mode.value === 'fetch' && idling) colour = performance.now() % 400 < 200 ? EYE.manual : EYE.carry;    // flicker
     viewer.paint('eye', colour);
-    const flicker = eyeColour === 'wait' && mode.value === 'fetch' && performance.now() % 600 < 300;
-    viewer.paint('led', flicker ? EYE.manual : colour, true); requestAnimationFrame(track); };
+    viewer.paint('led', colour, true); requestAnimationFrame(track); };
   track();
 }).catch(console.error);

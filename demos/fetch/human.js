@@ -7,7 +7,11 @@ const WALK = 0.8, TURN = 1.8;                // m/s, rad/s
 const LOOK = 0.005;                          // rad per dragged pixel
 const START = { x: 1.2, y: 0, yaw: Math.PI, pitch: -0.4 };     // facing the dog, which looks along +x
 const HAND = [0.3, -0.11, -0.12];            // hand from the eyes: forward, left, up
-const REST = 0.062;                          // ball above the palm
+const REST = 0.062;                          // ball in front of the palm
+// Throwing arm, at the right edge of the view; charging winds it up and out of sight
+const COCKED = [0.24, -0.17, -0.07], WOUND = [0.1, -0.24, 0.02];
+const SWING = 0.25, SWUNG = [0.4, -0.12, -0.1];                  // s and end of the follow-through
+const AWAY = -5;                             // m, height of the hand when hidden: under the lawn
 const REACH = 0.7;                           // m, horizontal distance to take the ball
 const SPEED = [1, 4.5], CHARGE = 1.2;        // m/s: weakest and strongest throw; s to charge it
 const LIFT = 0.3;                            // rad, throws go above the line of sight
@@ -17,6 +21,15 @@ const MOVES = {                              // code: [forward, left, turn]
   KeyA: [0, 1, 0], KeyD: [0, -1, 0], ArrowLeft: [0, 0, 1], ArrowRight: [0, 0, -1],
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a, b, k) => a.map((x, i) => x + k * (b[i] - x));
+
+// quaternions, as MuJoCo's (w, x, y, z)
+const turn = (axis, a) => [Math.cos(a / 2), ...axis.map(x => x * Math.sin(a / 2))];
+const mul = ([a, b, c, d], [e, f, g, h]) => [a * e - b * f - c * g - d * h, a * f + b * e + c * h - d * g,
+  a * g - b * h + c * e + d * f, a * h + b * g - c * f + d * e];
+const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+// palm forward, fingers up, elbow slightly out; wind tips the hand back
+const cocked = wind => mul(turn(X, -0.35), mul(turn(Y, -1.4 - 0.8 * wind), turn(X, Math.PI)));
 
 export function createHuman(root) {
   const canvas = root.querySelector('[data-role="canvas3d"]');
@@ -25,6 +38,7 @@ export function createHuman(root) {
   const down = new Set();
   let viewer = null, model = null, last = 0, me = { ...START };
   let recalled = false;                        // the ball came back by magic, not from the dog
+  let swing = 0, strength = 0;                 // time left and power of the follow-through
   let holding = true, charging = false, power = 0, thrown = false, finger = null, px = 0, py = 0;
 
   const release = () => { down.clear(); charging = false; power = 0; finger = null; hud(false); };
@@ -59,12 +73,31 @@ export function createHuman(root) {
   const ballAt = ({ model: m, data }) => [...data.qpos.slice(m.nq - 7, m.nq - 4)];
   const near = ([x, y, z]) => Math.hypot(x - me.x, y - me.y) < REACH && z < 1.2;
 
+  /** The arm: throwing while the ball is held, reaching when it can be taken, otherwise hidden. */
+  function pose(sim, reach, dt) {
+    const eyes = mul(turn(Z, me.yaw), turn(Y, -me.pitch));
+    let at = null, local = [1, 0, 0, 0];                       // reaching: open hand, palm up
+    if (holding) { at = mix(COCKED, WOUND, power); local = cocked(power); swing = 0; }
+    else if (swing > 0) {
+      const k = 1 - swing / SWING;
+      at = mix(mix(COCKED, WOUND, strength), SWUNG, k); local = cocked(strength * (1 - k) - k);
+      swing -= dt;
+    } else if (reach) at = HAND;
+    const q = mul(eyes, local), pos = at ? fromEyes(at) : [me.x, me.y, AWAY];
+    sim.data.mocap_pos.set(pos, 0);
+    sim.data.mocap_quat.set(q, 0);
+    if (!holding) return;
+    const [w, x, y, z] = q;
+    const normal = [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)];    // the hand's z axis
+    setBall(sim, pos.map((v, i) => v + REST * normal[i]), [0, 0, 0]);
+  }
+
   /** Called before every physics step: moves the human and keeps a held ball in the hand. */
   function step(sim) {
     const { model: m, data } = sim;
     if (m.nmocap !== 1) return;                                 // the lawn is not loaded yet
     if (m !== model || data.time < last) {                      // new game, robot or reset
-      model = m; me = { ...START }; holding = true; charging = thrown = recalled = false; power = 0;
+      model = m; me = { ...START }; holding = true; charging = thrown = recalled = false; power = swing = 0;
     }
     last = data.time;
     const dt = m.opt.timestep;
@@ -78,23 +111,20 @@ export function createHuman(root) {
     me.yaw += TURN * dt * clamp(t, -1, 1);
     look();
 
-    const hand = fromEyes(HAND);
-    data.mocap_pos.set(hand, 0);
-    const cy = Math.cos(me.yaw / 2), sy = Math.sin(me.yaw / 2), cp = Math.cos(me.pitch / 2), sp = -Math.sin(me.pitch / 2);
-    data.mocap_quat.set([cy * cp, -sy * sp, cy * sp, sy * cp], 0);
-
     if (charging) power = Math.min(1, power + dt / CHARGE);
-    const rest = [hand[0], hand[1], hand[2] + REST];
+    const hand = fromEyes(HAND), rest = [hand[0], hand[1], hand[2] + REST];     // the ball leaves from here
     if (thrown) {
+      swing = SWING; strength = power;
       const speed = SPEED[0] + (SPEED[1] - SPEED[0]) * power, up = Math.min(1.2, me.pitch + LIFT);
       setBall(sim, rest, [speed * Math.cos(up) * c, speed * Math.cos(up) * s, speed * Math.sin(up)]);
       holding = thrown = recalled = false; power = 0;
-    } else if (holding) setBall(sim, rest, [0, 0, 0]);
-    else {
+    } else if (!holding) {
       const [x, y, z] = ballAt(sim);
       if (Math.abs(x) > HX + 0.2 || Math.abs(y) > HY + 0.2 || z < -1) recall();     // out of bounds: back to the hand
     }
-    hud(!holding && near(ballAt(sim)));
+    const reach = !holding && near(ballAt(sim));
+    pose(sim, reach, dt);
+    hud(reach);
   }
 
   /** code: KeyboardEvent.code. Returns whether the key is one of the human's. */

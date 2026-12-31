@@ -20,7 +20,7 @@ const wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
  * turning: a target behind is not inside it (backing up would push it along), and closing in on its
  * heading is progress too.
  */
-export function createSteer({ turning = false, patience = PATIENCE } = {}) {
+export function createSteer({ turning = false, patience = PATIENCE, tight: radius = TIGHT } = {}) {
   let best, aim, since, back;
   const reset = () => { best = aim = Infinity; since = back = 0; };
   reset();
@@ -33,7 +33,7 @@ export function createSteer({ turning = false, patience = PATIENCE } = {}) {
 
     if (distance < best - PROGRESS) { best = distance; since = time; }
     if (turning && Math.abs(error) < aim - TURNED) { aim = Math.abs(error); since = time; }
-    const inside = tight && distance < TIGHT && Math.abs(error) > Math.PI / 3 && !(turning && Math.abs(error) > BEHIND);
+    const inside = tight && distance < radius && Math.abs(error) > Math.PI / 3 && !(turning && Math.abs(error) > BEHIND);
     if (back <= time && (inside || time - since > patience)) { back = time + BACK; best = aim = Infinity; stuck = true; }
     if (back > time) {
       since = time;
