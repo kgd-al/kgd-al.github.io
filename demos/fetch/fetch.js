@@ -6,6 +6,7 @@ import { watchGamepad } from './gamepad.js';
 import { createAuto } from './auto.js';
 import { addLawn } from './lawn.js';
 import { createHuman } from './human.js';
+import { createDog } from './dog.js';
 
 const root = document.querySelector('[data-fetch-demo]');
 const mode = root.querySelector('[data-role="mode"]');
@@ -17,9 +18,13 @@ const referee = createReferee();
 const goal = root.querySelector('[data-role="goal"]');
 let goals = 0;
 const auto = createAuto();
+const dog = createDog();
+const prompt = root.querySelector('[data-role="prompt"]');
 const autoButton = root.querySelector('[data-role="auto"]');
 let autoOn = false, eyeColour = null;
 const EYE = { manual: [0.95, 0.95, 0.95], seek: [1, 0.8, 0], lost: [0.9, 0.05, 0.05], carry: [0.1, 0.8, 0.2], recover: [0.1, 0.3, 1] };
+EYE.wait = EYE.carry;
+EYE.heel = EYE.manual;
 const tally = root.querySelector('[data-role="goals"]');
 const clock = root.querySelector('[data-role="clock"]');
 const end = root.querySelector('[data-role="end"]');
@@ -54,7 +59,11 @@ function newGame() {
   referee.restart(Number(duration.value));
   goals = 0;
   end.hidden = true;
-  score.hidden = durationLabel.hidden = mode.value !== 'football';
+  score.hidden = mode.value === 'walk';
+  durationLabel.hidden = clock.parentElement.hidden = mode.value !== 'football';
+  tally.parentElement.title = mode.value === 'fetch' ? 'Fetches' : 'Goals';
+  prompt.classList.remove('asking');
+  eyeColour = null;
   tally.textContent = '0';
   clock.textContent = format(referee.left);
   clock.classList.remove('low');
@@ -236,6 +245,8 @@ addEventListener('keydown', e => {
 
 // --- the human of fetch mode: keys (by position, so that WASD also works on AZERTY), drag to look
 const human = createHuman(root);
+const recall = root.querySelector('[data-role="recall"]');
+recall.addEventListener('click', () => { human.recall(); recall.blur(); });    // Space stays the throw
 const cameraLabel = camera.closest('label');
 addEventListener('keydown', e => {
   if (mode.value !== 'fetch' || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -266,7 +277,7 @@ const ROBOTS = {
 };
 const TASKS = {
   walk: 'Autonomous: the robot walks straight ahead on its own. Just watch.',
-  fetch: 'You are the human: walk with W A S D or the arrows, drag to look around. Hold Space to charge a throw, release to throw; press it again near the ball to take it back. (Keyboard only for now.)',
+  fetch: 'You are the human: walk with W A S D or the arrows, drag to look around. Hold Space to charge a throw, release to throw. Your dog brings the ball back and waits: press Space again to take it, or R to magic it back. (Keyboard only for now.)',
   football: 'Manual: you choose speed and steering, the controller moves the legs. Grab the ball and score as many goals as you can: the clock only runs while you move.',
   auto: 'Autonomous: a simple program chooses speed and steering from the positions of the robot and the ball (no vision). Eye and diode: yellow tracking the ball, red ball far off to the side, green carrying, blue backing up.',
 };
@@ -300,7 +311,14 @@ const MODES = {
   },
   fetch: {
     world: addLawn,
-    command: () => ({ alpha: 0, beta: 0 }),     // the dog waits, for now
+    command: sim => {
+      if (sim.model.nmocap !== 1) return { alpha: 0, beta: 0 };      // the lawn is not loaded yet
+      const { alpha, beta, state } = dog.update(sim, human.state);
+      if (tally.textContent !== String(dog.fetches)) tally.textContent = dog.fetches;
+      prompt.classList.toggle('asking', state === 'wait');
+      eyeColour = state;
+      return { alpha, beta };
+    },
   },
   football: {
     world: addFootball,
@@ -329,6 +347,7 @@ function layout() {
   const fetching = mode.value === 'fetch';
   hud.hidden = stick.hidden = autoButton.hidden = mode.value !== 'football';
   cameraLabel.hidden = cameraButton.hidden = fetching;
+  recall.hidden = !fetching;
   human.show(fetching);
 }
 layout();
@@ -374,8 +393,9 @@ mountRobotViewer(root, {
     orbit: viewer.orbitCamera,
   });
   mode.addEventListener('change', () => viewer.reload());
-  const track = () => { point(viewer); const colour = EYE[mode.value === 'football' && eyeColour || 'manual'];
+  const track = () => { point(viewer); const colour = EYE[mode.value !== 'walk' && eyeColour || 'manual'];
     viewer.paint('eye', colour);
-    viewer.paint('led', colour, true); requestAnimationFrame(track); };
+    const flicker = eyeColour === 'wait' && mode.value === 'fetch' && performance.now() % 600 < 300;
+    viewer.paint('led', flicker ? EYE.manual : colour, true); requestAnimationFrame(track); };
   track();
 }).catch(console.error);

@@ -7,23 +7,57 @@ const RANGE = 2;                               // m, longest shot, to the goal l
 const FULL_TURN = Math.PI / 4;                 // rad, error giving |alpha| = 1
 const TIGHT = 0.35;                            // m, too close to turn towards a target off to the side
 const PATIENCE = 6, PROGRESS = 0.1;            // s without getting PROGRESS m closer: stuck
+const TURNED = 0.15, BEHIND = 2 * Math.PI / 3; // rad, see createSteer
 const BACK_TURN = 0.3;                         // share of the steering kept in reverse: turning barely backs up
 const BACK = 1.5;                              // s of reverse
 
 const wrap = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
 /**
+ * Heads for a target, backing up when it gets nowhere (also used by dog.js).
+ * steer(time, {x, y, yaw}, target, tight) returns {alpha, beta, stuck}: beta is -1 while backing up, stuck is
+ * true when that starts. tight: a target close by and off to the side is inside the turning circle.
+ * turning: a target behind is not inside it (backing up would push it along), and closing in on its
+ * heading is progress too.
+ */
+export function createSteer({ turning = false, patience = PATIENCE } = {}) {
+  let best, aim, since, back;
+  const reset = () => { best = aim = Infinity; since = back = 0; };
+  reset();
+
+  function steer(time, { x, y, yaw }, target, tight) {
+    const distance = Math.hypot(target[0] - x, target[1] - y);
+    const error = wrap(Math.atan2(target[1] - y, target[0] - x) - yaw);      // positive = to the left
+    const alpha = Math.max(-1, Math.min(1, error / FULL_TURN));
+    let stuck = false;
+
+    if (distance < best - PROGRESS) { best = distance; since = time; }
+    if (turning && Math.abs(error) < aim - TURNED) { aim = Math.abs(error); since = time; }
+    const inside = tight && distance < TIGHT && Math.abs(error) > Math.PI / 3 && !(turning && Math.abs(error) > BEHIND);
+    if (back <= time && (inside || time - since > patience)) { back = time + BACK; best = aim = Infinity; stuck = true; }
+    if (back > time) {
+      since = time;
+      // reversing turns the same way: keep steering towards the target
+      return { alpha: BACK_TURN * alpha, beta: -1, stuck };
+    }
+    return { alpha, beta: 1, stuck };
+  }
+  return { steer, reset };
+}
+
+/**
  * step({time, x, y, yaw, ball: [x, y], holding}) returns {alpha, beta, shoot, state},
  * with state one of 'seek', 'carry' or 'recover'.
  */
 export function createAuto() {
-  let phase, best, since, back, lined;
-  const reset = () => { phase = null; best = Infinity; since = 0; back = 0; lined = false; };
+  const { steer, reset: unstick } = createSteer();
+  let phase, lined;
+  const reset = () => { phase = null; lined = false; unstick(); };
   reset();
 
   function step({ time, x, y, yaw, ball, holding }) {
     const now = holding ? 'carry' : 'seek';
-    if (now !== phase) { reset(); phase = now; since = time; }
+    if (now !== phase) { reset(); phase = now; }
 
     let target = ball;
     if (holding) {
@@ -36,19 +70,9 @@ export function createAuto() {
       target = lined ? GOAL : WAYPOINT;
     }
 
-    const distance = Math.hypot(target[0] - x, target[1] - y);
-    const error = wrap(Math.atan2(target[1] - y, target[0] - x) - yaw);      // positive = to the left
-    const alpha = Math.max(-1, Math.min(1, error / FULL_TURN));
-
-    if (distance < best - PROGRESS) { best = distance; since = time; }
-    const inside = !holding && distance < TIGHT && Math.abs(error) > Math.PI / 3;   // inside the turning circle
-    if (back <= time && (inside || time - since > PATIENCE)) { back = time + BACK; lined = false; best = Infinity; }
-    if (back > time) {
-      since = time;
-      // reversing turns the same way: keep steering towards the target
-      return { alpha: BACK_TURN * alpha, beta: -1, shoot: false, state: 'recover' };
-    }
-    return { alpha, beta: 1, shoot: false, state: now };
+    const { alpha, beta, stuck } = steer(time, { x, y, yaw }, target, !holding);
+    if (stuck) lined = false;
+    return { alpha, beta, shoot: false, state: beta < 0 ? 'recover' : now };
   }
   return { step, reset };
 }

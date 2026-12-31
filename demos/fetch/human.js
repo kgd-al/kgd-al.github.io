@@ -5,7 +5,7 @@ import { HX, HY } from './lawn.js';
 const EYE = 0.7;                             // m, height of the eyes
 const WALK = 0.8, TURN = 1.8;                // m/s, rad/s
 const LOOK = 0.005;                          // rad per dragged pixel
-const START = { x: -1.2, y: 0, yaw: 0, pitch: -0.4 };
+const START = { x: 1.2, y: 0, yaw: Math.PI, pitch: -0.4 };     // facing the dog, which looks along +x
 const HAND = [0.3, -0.11, -0.12];            // hand from the eyes: forward, left, up
 const REST = 0.062;                          // ball above the palm
 const REACH = 0.7;                           // m, horizontal distance to take the ball
@@ -24,9 +24,16 @@ export function createHuman(root) {
   const bar = root.querySelector('[data-role="power"]');
   const down = new Set();
   let viewer = null, model = null, last = 0, me = { ...START };
+  let recalled = false;                        // the ball came back by magic, not from the dog
   let holding = true, charging = false, power = 0, thrown = false, finger = null, px = 0, py = 0;
 
   const release = () => { down.clear(); charging = false; power = 0; finger = null; hud(false); };
+
+  /** Magic: the ball is back in the hand, wherever it was. */
+  function recall() {
+    if (!model || holding) return;
+    holding = recalled = true;
+  }
 
   function hud(near) {
     prompt.hidden = !near;
@@ -57,7 +64,7 @@ export function createHuman(root) {
     const { model: m, data } = sim;
     if (m.nmocap !== 1) return;                                 // the lawn is not loaded yet
     if (m !== model || data.time < last) {                      // new game, robot or reset
-      model = m; me = { ...START }; holding = true; charging = thrown = false; power = 0;
+      model = m; me = { ...START }; holding = true; charging = thrown = recalled = false; power = 0;
     }
     last = data.time;
     const dt = m.opt.timestep;
@@ -81,17 +88,18 @@ export function createHuman(root) {
     if (thrown) {
       const speed = SPEED[0] + (SPEED[1] - SPEED[0]) * power, up = Math.min(1.2, me.pitch + LIFT);
       setBall(sim, rest, [speed * Math.cos(up) * c, speed * Math.cos(up) * s, speed * Math.sin(up)]);
-      holding = thrown = false; power = 0;
+      holding = thrown = recalled = false; power = 0;
     } else if (holding) setBall(sim, rest, [0, 0, 0]);
     else {
       const [x, y, z] = ballAt(sim);
-      if (Math.abs(x) > HX + 0.2 || Math.abs(y) > HY + 0.2 || z < -1) holding = true;     // out of bounds: back to the hand
+      if (Math.abs(x) > HX + 0.2 || Math.abs(y) > HY + 0.2 || z < -1) recall();     // out of bounds: back to the hand
     }
     hud(!holding && near(ballAt(sim)));
   }
 
   /** code: KeyboardEvent.code. Returns whether the key is one of the human's. */
   function key(code, pressed, repeat) {
+    if (code === 'KeyR') { if (pressed && !repeat) recall(); return true; }
     if (ACTION.includes(code)) {
       if (!pressed) { thrown ||= charging; charging = false; }
       else if (!repeat && model) {
@@ -123,9 +131,10 @@ export function createHuman(root) {
     canvas.addEventListener(type, e => { if (e.pointerId === finger) finger = null; });
 
   return {
-    step, key, release,
+    step, key, release, recall,
     attach(v) { viewer = v; look(); },
     show(on) { active = on; model = null; release(); if (on) { me = { ...START }; look(); } },
     ball: sim => (!holding && sim.model === model ? ballAt(sim) : null),
+    get state() { return { x: me.x, y: me.y, holding, recalled }; },
   };
 }

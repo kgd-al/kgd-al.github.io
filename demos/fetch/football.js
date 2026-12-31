@@ -3,7 +3,7 @@ const HX = 2.5, HY = 2;                     // half length, half width of the pi
 const GOAL_HW = 0.35, GOAL_DEPTH = 0.3;     // half width and depth of the goal (at +x)
 const H = 0.12, T = 0.03;                   // wall half height, half thickness
 const R = 0.05;                             // ball radius
-const GRIP = 5;                             // N, adhesion of the mouth (as in apets-ariel)
+const GRIP = 0.5;                             // N, adhesion of the mouth: more flicks the light ball away
 const RELEASE = 1;                          // s, minimal time before grabbing again
 const CHEER = 2;                            // s, the ball stays in the net after a goal
 const SHOT = 2, LIFT = 0.5;                 // m/s, shot: forward and upward speed of the ball
@@ -68,7 +68,8 @@ function turf() {
 export function addBall(xml, scenery) {
   const ball = `<body name="ball" pos="0.6 0 0.4">
     <freejoint name="ball"/>
-    <geom name="ball" type="sphere" size="${R}" mass="0.02" rgba="1 1 1 1" condim="6" conaffinity="3" friction="1 0.005 0.002"/>
+    <geom name="ball" type="sphere" size="${R}" mass="0.0005" rgba="1 1 1 1" condim="6" conaffinity="3" friction="1 0.005 0.002"
+          priority="1" solref="0.004 1" solimp="0.99 0.999 0.001"/>
   </body>`;
   // the mouth's sucker and touch sensor: both appended last, as the referee expects
   const mouth = `<actuator><adhesion name="mouth_sucker" body="mouth" ctrlrange="0 1" gain="${GRIP}"/></actuator>
