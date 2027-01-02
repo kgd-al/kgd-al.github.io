@@ -9,10 +9,11 @@ const PATIENCE = 12;                          // s, carrying is slow: longer tha
 const EVERY = 2, TWITCH = 0.25, KICK = 0.4;   // idle: every EVERY s, two steps forth and back, TWITCH s each, at beta KICK
 const SNOUT = 0.12, TIGHT = 0.35;             // m, root to mouth of the small robots; their turning circle
 const BIG = 0.1, SNAP = 0.1;                 // a robot BIG m longer is too tall for the ball: a ball on the ground within SNAP m jumps up
+const AHEAD = 0.065;                          // m past the front corner: where a ball from under the body goes
 const GRIP = 0.5;                            // s, the touch sensor flickers: still holding
 
 export function createDog() {
-  let steer, unstick, jaw, extra;              // the mouth's geom; how much longer than the small robots
+  let steer, unstick, jaw, edge, extra;              // the mouth's geom; how much longer than the small robots
   let model = null, last = 0, phase, spot, resting, touched, idle, fetches = 0;
   const forget = () => { phase = spot = null; resting = false; idle = null; touched = -Infinity; unstick?.(); };
 
@@ -24,7 +25,8 @@ export function createDog() {
       if (name === 'mouth_contact') jaw = 3 * g;
     }
     const p = 3 * rootBody;
-    extra = Math.max(0, Math.hypot(data.geom_xpos[jaw] - data.xpos[p], data.geom_xpos[jaw + 1] - data.xpos[p + 1]) - SNOUT);
+    edge = Math.hypot(data.geom_xpos[jaw] - data.xpos[p], data.geom_xpos[jaw + 1] - data.xpos[p + 1]);
+    extra = Math.max(0, edge - SNOUT);
     ({ steer, reset: unstick } = createSteer({ turning: true, patience: PATIENCE, tight: TIGHT + extra }));
   }
 
@@ -58,6 +60,14 @@ export function createDog() {
 
     const p = 3 * rootBody, r = 9 * rootBody;
     const me = { x: data.xpos[p], y: data.xpos[p + 1], yaw: Math.atan2(data.xmat[r + 3], data.xmat[r]) };
+    // magic too: a ball under a small body (a square on its corner) comes out in front of the mouth
+    if (!human.holding && extra <= BIG && data.qpos[q + 2] < SNAP) {
+      const c = Math.cos(me.yaw), s = Math.sin(me.yaw), dx = data.qpos[q] - me.x, dy = data.qpos[q + 1] - me.y;
+      if (dx * c + dy * s + Math.abs(dy * c - dx * s) < edge - 0.01) {
+        data.qpos.set([me.x + (edge + AHEAD) * c, me.y + (edge + AHEAD) * s, 0.05], q);
+        data.qvel.set([0, 0, 0], m.nv - 6);
+      }
+    }
     const target = now === 'seek' ? [data.qpos[q], data.qpos[q + 1]] : [human.x, human.y];
 
     if (now !== 'seek') {

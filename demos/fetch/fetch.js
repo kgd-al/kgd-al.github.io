@@ -275,7 +275,7 @@ duration.addEventListener('change', () => {
 const ROBOTS = {
   'elb-6': 'Evolved body: its shape and its controller were optimised together.',
   spider: 'Fixed body: a predefined spider shape, only the controller was optimised.',
-  unitree_go1: 'Fixed body: the Unitree Go1, a commercial robot dog, only the controller was optimised.',
+  unitree_go1: 'Fixed body: the Unitree Go1, a commercial robot dog, only the controller was optimised. Cannot reverse. If stuck, only way out is to reset.',
 };
 const TASKS = {
   walk: 'Autonomous: the robot walks straight ahead on its own. Just watch.',

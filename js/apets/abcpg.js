@@ -12,6 +12,10 @@ function parseNpy(buf) {                         // minimal .npy reader: 1-D, li
   return Array.from(new T(buf.slice(start + hlen)));
 }
 
+// Not in apets-ariel: the Go1 has no vertical hinge, so beta < 0 alone still walks forward. These factors on its
+// thighs and calves (knees) do reverse it. Found by trial and error in simulation.
+const GO1_BACK = { thigh: 0.5, calf: -1 };
+
 class SymABCpg {
   constructor(model, data, weights, { alpha = 0, beta = 1, scalingPower = 1 } = {}) {
     const hinges = [];                                  // joint actuators only, not e.g. adhesion
