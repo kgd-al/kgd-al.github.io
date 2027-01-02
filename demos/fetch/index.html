@@ -90,8 +90,12 @@ description: "Play with a simulated modular robot in your browser: drive it your
   .gauge .key rect { fill: #0008; stroke: #fff6; }
   .gauge .key text { font-size: 13px; }
   .gauge .key.pressed rect { fill: #4493f8; stroke: #fff; }
-  .drive-stick { display: none; }
+  .drive-stick, .fetch-throw { display: none; }
   @media (pointer: coarse) {
+    .fetch-throw:not([hidden]) { display: block; position: absolute; right: .75rem; bottom: .75rem; width: 72px; height: 72px;
+      font-size: 2rem; color: #fff; background: #0008; border: 1px solid #fff6; border-radius: 50%; touch-action: none; }
+    .fetch-throw.pressed { background: #4493f8; border-color: #fff; }
+    .fetch-prompt kbd { display: none; }
     .fetch-stage { --gauge: clamp(64px, 16vw, 190px); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .drive-stick:not([hidden]) { display: flex; align-items: center; justify-content: center; position: absolute;
       left: .5rem; bottom: .5rem; width: clamp(96px, 28vw, 140px); aspect-ratio: 1; box-sizing: border-box;
@@ -113,11 +117,12 @@ description: "Play with a simulated modular robot in your browser: drive it your
 
 <div class="fetch-demo" data-fetch-demo data-robots="/assets/apets/robots/">
   <div class="fetch-desc">
-    Experiment various interaction modes with a canonical spider morphology (where only the controller is evolved)
-    and elb6 (<b>E</b>volved for <b>L</b>ocomotion with <b>B</b>oth morphological and behavioral symmetry, run <b>6</b>/10).
+    Try different ways of interacting with three robots: a spider (a predefined modular body), elb-6 (<b>E</b>volved for
+    <b>L</b>ocomotion with <b>B</b>oth morphological and behavioural symmetries, run <b>6</b>/10) and the Unitree Go1,
+    a commercial robot dog. Their bodies differ but, in all three, the controller was obtained by optimisation.
     <br>
-    The purpose of this demonstration is to show how modular robots can be controlled and interacted with in a simulated environment.
-    Watch them walk freely, control them in a football game, or get them to play fetch with you!
+    This demonstration shows how modular robots (and a commercial example) can be controlled and interacted with in a simulated environment.
+    Watch them walk on their own, drive them in a football game, or play fetch with them!
   </div>
   <div class="fetch-controls">
     <div class="fetch-pick">
@@ -171,6 +176,7 @@ description: "Play with a simulated modular robot in your browser: drive it your
     <div class="fetch-prompt" data-role="prompt" aria-live="polite" hidden><kbd>Space</kbd> take the ball</div>
     <div class="fetch-power" data-role="power" aria-hidden="true" hidden><span></span></div>
     <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
+    <button type="button" class="fetch-throw" data-role="throw" aria-label="Take or throw the ball" hidden>✋</button>
     <div class="drive-stick" data-role="stick" aria-label="Joystick: drag to drive" hidden><span></span></div>
     <div class="drive-hud" data-role="hud" hidden>
       <div class="drive-buttons">
@@ -213,9 +219,13 @@ description: "Play with a simulated modular robot in your browser: drive it your
         <li data-football><kbd>←</kbd> <kbd>→</kbd> steer, in the same steps. The robot must be moving to turn</li>
         <li data-football><kbd>Space</kbd> stop</li>
         <li data-football><kbd>F</kbd> or <kbd>Enter</kbd> shoot, <kbd>D</kbd> let go of the ball</li>
-        <li><kbd>Tab</kbd> or 📷 next camera</li>
+        <li data-view><kbd>Tab</kbd> or 📷 next camera</li>
+        <li data-fetch><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> walk; <kbd>←</kbd> <kbd>→</kbd> turn</li>
+        <li data-fetch>Hold <kbd>Space</kbd> to charge a throw, release to throw; press it to take the ball</li>
+        <li data-fetch><kbd>R</kbd> or ✨ ball back to the hand</li>
+        <li data-fetch>Drag to look around</li>
         <li data-football><kbd>A</kbd> auto player on or off</li>
-        <li>Drag to look around, scroll to zoom (third person)</li>
+        <li data-view>Drag to look around, scroll to zoom (third person)</li>
       </ul>
     </div>
     <div class="coarse">
@@ -223,8 +233,11 @@ description: "Play with a simulated modular robot in your browser: drive it your
       <ul>
         <li data-football>Joystick: drive. It stays where you leave it, and the robot must be moving to turn</li>
         <li data-football>■ stop, ball button: shoot</li>
-        <li>📷 next camera</li>
-        <li>Drag the view to look around, pinch to zoom (third person)</li>
+        <li data-view>📷 next camera</li>
+        <li data-fetch>Joystick: walk and side-step; drag the view to look around and turn</li>
+        <li data-fetch>✋ hold to charge a throw, release to throw; tap it to take the ball</li>
+        <li data-fetch>✨ ball back to the hand</li>
+        <li data-view>Drag the view to look around, pinch to zoom (third person)</li>
       </ul>
     </div>
     <div data-role="pad-help" hidden>
@@ -233,8 +246,10 @@ description: "Play with a simulated modular robot in your browser: drive it your
         <li data-football>Hold <kbd>RT</kbd> to go forward, <kbd>LT</kbd> to reverse; letting go stops</li>
         <li data-football>Left stick: steer while moving</li>
         <li data-football><kbd>A</kbd> shoot, or play again once the time is up</li>
-        <li>Right stick: look around (third person)</li>
-        <li><kbd>Select</kbd> next camera</li>
+        <li data-view>Right stick: look around (third person)</li>
+        <li data-fetch>Left stick: walk; right stick: look around</li>
+        <li data-fetch>Hold <kbd>A</kbd> to throw, press it to take the ball; <kbd>Y</kbd> ball back to the hand</li>
+        <li data-view><kbd>Select</kbd> next camera</li>
         <li data-football><kbd>X</kbd> auto player on or off</li>
       </ul>
     </div>
@@ -284,6 +299,8 @@ TODO list:
 - [x] Text section underneath robot and mode. With custom description
 - [ ] fetch:
   - [ ] humanoid + animation
-  - [ ] desktop, gamepad, mobile controls
+  - [x] desktop, gamepad, mobile controls
   - [ ] UI feedback
+- [ ] retest the football auto player (lighter, stiffer ball)
+- [ ] polishing
 {% endcomment %}

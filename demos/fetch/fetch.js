@@ -114,10 +114,11 @@ const stop = () => { setDrive('linear', 0); setDrive('turn', 0); centreStick(); 
 // touch: the joystick sets the requested speeds directly, in the same steps of 10%
 const stick = root.querySelector('[data-role="stick"]');
 const centreStick = mountStick(stick, (x, y) => {
+  if (mode.value === 'fetch') return human.walk(y, -x);      // the drag on the view turns
   setAuto(false);
   setDrive('turn', Math.round(10 * x));
   setDrive('linear', Math.round(10 * y));
-});
+}, () => mode.value === 'fetch');                            // walking stops with the finger
 
 // the on-screen button or gauge arrow of each key, lit while the key is down
 const arrow = name => hud.querySelector(`[data-key="${name}"]`);
@@ -249,6 +250,17 @@ const human = createHuman(root);
 const recall = root.querySelector('[data-role="recall"]');
 recall.addEventListener('click', () => { human.recall(); recall.blur(); });    // Space stays the throw
 const cameraLabel = camera.closest('label');
+// touch: the same as Space, held to charge a throw
+const hand = root.querySelector('[data-role="throw"]');
+const act = down => { hand.classList.toggle('pressed', down); human.key('Space', down, false); };
+hand.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  hand.setPointerCapture(e.pointerId);
+  act(true);
+});
+for (const type of ['pointerup', 'lostpointercapture'])
+  hand.addEventListener(type, () => { if (hand.classList.contains('pressed')) act(false); });
+hand.addEventListener('pointercancel', () => { hand.classList.remove('pressed'); human.release(); });   // no throw
 addEventListener('keydown', e => {
   if (mode.value !== 'fetch' || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target !== document.body && !root.contains(e.target)) return;
@@ -275,11 +287,11 @@ duration.addEventListener('change', () => {
 const ROBOTS = {
   'elb-6': 'Evolved body: its shape and its controller were optimised together.',
   spider: 'Fixed body: a predefined spider shape, only the controller was optimised.',
-  unitree_go1: 'Fixed body: the Unitree Go1, a commercial robot dog, only the controller was optimised. Cannot reverse. If stuck, only way out is to reset.',
+  unitree_go1: 'Fixed body: the Unitree Go1, a commercial robot dog, only the controller was optimised. Cannot reverse. If it gets stuck, the only way out is to reset.',
 };
 const TASKS = {
   walk: 'Autonomous: the robot walks straight ahead on its own. Just watch.',
-  fetch: 'You are the human: walk with W A S D or the arrows, drag to look around. Hold Space to charge a throw, release to throw. Your dog brings the ball back and waits: press Space again to take it, or R to magic it back. (Keyboard only for now.)',
+  fetch: 'You are the human: throw the ball and your robot brings it back, then waits for you to take it. If the ball gets lost, magic it back. See the controls below.',
   football: 'Manual: you choose speed and steering, the controller moves the legs. Grab the ball and score as many goals as you can: the clock only runs while you move.',
   auto: 'Autonomous: a simple program chooses speed and steering from the positions of the robot and the ball (no vision). Eye and diode: yellow tracking the ball, red ball far off to the side, green carrying, blue backing up.',
 };
@@ -289,6 +301,8 @@ function describe() {
   root.querySelector('[data-role="robot-text"]').textContent = ROBOTS[robot.value] ?? '';
   root.querySelector('[data-role="mode-text"]').textContent = TASKS[autoOn && mode.value === 'football' ? 'auto' : mode.value] ?? '';
   for (const item of help.querySelectorAll('[data-football]')) item.hidden = mode.value !== 'football';
+  for (const item of help.querySelectorAll('[data-fetch]')) item.hidden = mode.value !== 'fetch';
+  for (const item of help.querySelectorAll('[data-view]')) item.hidden = mode.value === 'fetch';
 }
 robot.addEventListener('change', describe);
 mode.addEventListener('change', describe);
@@ -348,7 +362,10 @@ describe();
 newGame();
 function layout() {
   const fetching = mode.value === 'fetch';
-  hud.hidden = stick.hidden = autoButton.hidden = mode.value !== 'football';
+  hud.hidden = autoButton.hidden = mode.value !== 'football';
+  stick.hidden = mode.value === 'walk';
+  stick.setAttribute('aria-label', fetching ? 'Joystick: drag to walk' : 'Joystick: drag to drive');
+  hand.hidden = !fetching;
   cameraLabel.hidden = cameraButton.hidden = fetching;
   recall.hidden = !fetching;
   human.show(fetching);
@@ -407,6 +424,11 @@ mountRobotViewer(root, {
     nextCamera,
     toggleAuto: () => { if (mode.value === 'football') setAuto(!autoOn); },
     orbit: viewer.orbitCamera,
+    onFoot: () => mode.value === 'fetch',
+    walk: human.walk,
+    action: down => human.key('Space', down, false),
+    recall: human.recall,
+    gaze: human.gaze,
   });
   mode.addEventListener('change', () => viewer.reload());
   const track = () => { point(viewer); let colour = EYE[mode.value !== 'walk' && eyeColour || 'manual'];

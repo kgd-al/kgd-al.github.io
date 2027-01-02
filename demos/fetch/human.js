@@ -36,12 +36,13 @@ export function createHuman(root) {
   const prompt = root.querySelector('[data-role="prompt"]');
   const bar = root.querySelector('[data-role="power"]');
   const down = new Set();
+  let analog = [0, 0];                        // forward, left from a joystick, -1 .. 1
   let viewer = null, model = null, last = 0, me = { ...START };
   let recalled = false;                        // the ball came back by magic, not from the dog
   let swing = 0, strength = 0;                 // time left and power of the follow-through
   let holding = true, charging = false, power = 0, thrown = false, finger = null, px = 0, py = 0;
 
-  const release = () => { down.clear(); charging = false; power = 0; finger = null; hud(false); };
+  const release = () => { down.clear(); analog = [0, 0]; charging = false; power = 0; finger = null; hud(false); };
 
   /** Magic: the ball is back in the hand, wherever it was. */
   function recall() {
@@ -102,7 +103,7 @@ export function createHuman(root) {
     last = data.time;
     const dt = m.opt.timestep;
 
-    let f = 0, l = 0, t = 0;
+    let [f, l] = analog, t = 0;
     for (const code of down) { const k = MOVES[code]; if (k) { f += k[0]; l += k[1]; t += k[2]; } }
     f = clamp(f, -1, 1); l = clamp(l, -1, 1);
     const v = WALK * dt / Math.max(1, Math.hypot(f, l)), c = Math.cos(me.yaw), s = Math.sin(me.yaw);
@@ -143,6 +144,16 @@ export function createHuman(root) {
     return true;
   }
 
+  /** Joysticks: how much to walk forward and to the left, each in -1 .. 1. */
+  const walk = (forward, left) => { analog = [forward, left]; };
+
+  /** Turns the eyes: rad to the left and up. */
+  function gaze(left, up) {
+    me.yaw += left;
+    me.pitch = clamp(me.pitch + up, -1.3, 1);
+    look();                                  // even when paused
+  }
+
   // drag to look around: the scenery follows the pointer, as in third person
   let active = false;
   canvas.addEventListener('pointerdown', e => {
@@ -152,16 +163,14 @@ export function createHuman(root) {
   });
   canvas.addEventListener('pointermove', e => {
     if (e.pointerId !== finger) return;
-    me.yaw += LOOK * (e.clientX - px);
-    me.pitch = clamp(me.pitch + LOOK * (e.clientY - py), -1.3, 1);
+    gaze(LOOK * (e.clientX - px), LOOK * (e.clientY - py));
     px = e.clientX; py = e.clientY;
-    look();                                  // even when paused
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
     canvas.addEventListener(type, e => { if (e.pointerId === finger) finger = null; });
 
   return {
-    step, key, release, recall,
+    step, key, walk, gaze, release, recall,
     attach(v) { viewer = v; look(); },
     show(on) { active = on; model = null; release(); if (on) { me = { ...START }; look(); } },
     ball: sim => (!holding && sim.model === model ? ballAt(sim) : null),

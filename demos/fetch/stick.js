@@ -1,9 +1,10 @@
 // Touch joystick. onMove(x, y): each in -1 .. 1 (right, up).
-// The knob stays where it is left; the returned function puts it back in the centre.
+// The knob stays where it is left, unless spring() says that letting go centres it.
+// The returned function puts it back in the centre.
 const DEAD = 0.2;     // per axis: eases driving straight, or turning without speeding up
 const FULL = 0.7;     // of the travel, so that the diagonals also reach full speed and full turn
 
-export function mountStick(pad, onMove) {
+export function mountStick(pad, onMove, spring = () => false) {
   const knob = pad.firstElementChild;
   let finger = null;
 
@@ -25,6 +26,12 @@ export function mountStick(pad, onMove) {
   });
   pad.addEventListener('pointermove', move);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    pad.addEventListener(type, e => { if (e.pointerId === finger) finger = null; });
+    pad.addEventListener(type, e => {
+      if (e.pointerId !== finger) return;
+      finger = null;
+      if (!spring()) return;
+      knob.style.translate = '';
+      onMove(0, 0);
+    });
   return () => { finger = null; knob.style.translate = ''; };
 }
