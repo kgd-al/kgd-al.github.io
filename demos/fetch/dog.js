@@ -11,11 +11,12 @@ const SNOUT = 0.12, TIGHT = 0.35;             // m, root to mouth of the small r
 const BIG = 0.1, SNAP = 0.1;                 // a robot BIG m longer is too tall for the ball: a ball on the ground within SNAP m jumps up
 const AHEAD = 0.065;                          // m past the front corner: where a ball from under the body goes
 const GRIP = 0.5;                            // s, the touch sensor flickers: still holding
+const CALM = 0.3, SETTLE = 0.5;              // m/s, s: a thrown ball is in play once this slow on the ground for that long
 
 export function createDog() {
   let steer, unstick, jaw, edge, extra;              // the mouth's geom; how much longer than the small robots
-  let model = null, last = 0, phase, spot, resting, touched, idle, fetches = 0;
-  const forget = () => { phase = spot = null; resting = false; idle = null; touched = -Infinity; unstick?.(); };
+  let model = null, last = 0, phase, spot, resting, touched, idle, flying, slow, fetches = 0;
+  const forget = () => { phase = spot = null; resting = false; idle = null; flying = true; slow = null; touched = -Infinity; unstick?.(); };
 
   /** A new model: finds its mouth and sizes the dog's distances after it. */
   function measure({ model: m, data, rootBody }) {
@@ -39,9 +40,19 @@ export function createDog() {
     if (m !== model || time < last) { model = m; fetches = 0; measure(sim); forget(); }         // new game, robot or reset
     last = time;
 
-    // the mouth: the last actuator and sensor, off while the human has the ball
-    data.ctrl[m.nu - 1] = human.holding ? 0 : 1;
-    if (!human.holding && data.sensordata[m.nsensordata - 1] > 0) touched = time;
+    // a thrown ball is left alone until it has landed and slowed down: no catching it in passing
+    const q = m.nq - 7, v = m.nv - 6;
+    if (human.holding) { flying = true; slow = null; }
+    else if (flying) {
+      const still = data.qpos[q + 2] < SNAP && Math.hypot(data.qvel[v], data.qvel[v + 1], data.qvel[v + 2]) < CALM;
+      slow = still ? slow ?? time : null;
+      flying = slow === null || time - slow < SETTLE;
+    }
+
+    // the mouth: the last actuator and sensor, off while the human has the ball or it is flying
+    const free = !human.holding && !flying;
+    data.ctrl[m.nu - 1] = free ? 1 : 0;
+    if (free && data.sensordata[m.nsensordata - 1] > 0) touched = time;
     else if (human.holding) {
       if (time - touched < GRIP && !human.recalled) fetches++;                                       // taken from the mouth
       touched = -Infinity;
@@ -49,10 +60,10 @@ export function createDog() {
     const mine = time - touched < GRIP;
 
     // easy mode, after apets-ariel: a ball right below a high mouth jumps up to it
-    const q = m.nq - 7, [mx, my, mz] = [0, 1, 2].map(k => data.geom_xpos[jaw + k]);
-    if (!mine && !human.holding && extra > BIG && data.qpos[q + 2] < SNAP && Math.hypot(data.qpos[q] - mx, data.qpos[q + 1] - my) < SNAP) {
+    const [mx, my, mz] = [0, 1, 2].map(k => data.geom_xpos[jaw + k]);
+    if (!mine && free && extra > BIG && data.qpos[q + 2] < SNAP && Math.hypot(data.qpos[q] - mx, data.qpos[q + 1] - my) < SNAP) {
       data.qpos[q + 2] = mz;
-      data.qvel.set([0, 0, 0], m.nv - 6);
+      data.qvel.set([0, 0, 0], v);
     }
 
     const now = human.holding ? 'heel' : mine ? 'carry' : 'seek';
@@ -61,11 +72,11 @@ export function createDog() {
     const p = 3 * rootBody, r = 9 * rootBody;
     const me = { x: data.xpos[p], y: data.xpos[p + 1], yaw: Math.atan2(data.xmat[r + 3], data.xmat[r]) };
     // magic too: a ball under a small body (a square on its corner) comes out in front of the mouth
-    if (!human.holding && extra <= BIG && data.qpos[q + 2] < SNAP) {
+    if (free && extra <= BIG && data.qpos[q + 2] < SNAP) {
       const c = Math.cos(me.yaw), s = Math.sin(me.yaw), dx = data.qpos[q] - me.x, dy = data.qpos[q + 1] - me.y;
       if (dx * c + dy * s + Math.abs(dy * c - dx * s) < edge - 0.01) {
         data.qpos.set([me.x + (edge + AHEAD) * c, me.y + (edge + AHEAD) * s, 0.05], q);
-        data.qvel.set([0, 0, 0], m.nv - 6);
+        data.qvel.set([0, 0, 0], v);
       }
     }
     const target = now === 'seek' ? [data.qpos[q], data.qpos[q + 1]] : [human.x, human.y];

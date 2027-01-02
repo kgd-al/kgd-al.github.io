@@ -35,6 +35,7 @@ export function createHuman(root) {
   const canvas = root.querySelector('[data-role="canvas3d"]');
   const prompt = root.querySelector('[data-role="prompt"]');
   const bar = root.querySelector('[data-role="power"]');
+  const hand = root.querySelector('[data-role="throw"]');
   const down = new Set();
   let analog = [0, 0];                        // forward, left from a joystick, -1 .. 1
   let viewer = null, model = null, last = 0, me = { ...START };
@@ -52,6 +53,8 @@ export function createHuman(root) {
 
   function hud(near) {
     prompt.hidden = !near;
+    hand.dataset.pose = holding ? 'throw' : 'pick';
+    hand.disabled = !holding && !near;
     bar.hidden = !charging;
     bar.firstElementChild.style.width = `${100 * power}%`;
   }

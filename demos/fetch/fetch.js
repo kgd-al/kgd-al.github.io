@@ -123,11 +123,14 @@ const centreStick = mountStick(stick, (x, y) => {
 // the on-screen button or gauge arrow of each key, lit while the key is down
 const arrow = name => hud.querySelector(`[data-key="${name}"]`);
 const BUTTONS = { ' ': stopButton, f: fire, enter: fire };
+// WASD by position (ZQSD on AZERTY) does the same as the arrows
+const WASD = { KeyW: 'ArrowUp', KeyA: 'ArrowLeft', KeyS: 'ArrowDown', KeyD: 'ArrowRight' };
+const keyOf = e => WASD[e.code] ?? e.key;
 for (const name in KEYS) BUTTONS[name.toLowerCase()] = arrow(name);
-const press = (e, down) => BUTTONS[e.key.toLowerCase()]?.classList.toggle('pressed', down);
+const press = (e, down) => BUTTONS[keyOf(e).toLowerCase()]?.classList.toggle('pressed', down);
 const unpress = () => Object.values(BUTTONS).forEach(b => b.classList.remove('pressed'));
 
-const driving = e => mode.value === 'football' && (e.key in KEYS || [' ', 'd', 'f', 'enter'].includes(e.key.toLowerCase()))
+const driving = e => mode.value === 'football' && (keyOf(e) in KEYS || e.code === 'KeyE' || [' ', 'f', 'enter'].includes(e.key.toLowerCase()))
   && !(e.altKey || e.ctrlKey || e.metaKey)
   && !(e.target === again && !e.repeat && [' ', 'Enter'].includes(e.key))    // presses the button
   && !(e.key === 'Enter' && e.target !== document.body && !root.contains(e.target));    // links elsewhere on the page
@@ -138,8 +141,8 @@ addEventListener('keydown', e => {
   press(e, true);
   setAuto(false);                         // any driving input takes over, from the current speeds
   if (e.key === ' ') return stop();
-  if (e.key.toLowerCase() === 'd') return referee.release();
-  if (e.key in KEYS) return stepDrive(e.key);       // auto-repeat counts: one step per keydown
+  if (e.code === 'KeyE') return referee.release();
+  if (keyOf(e) in KEYS) return stepDrive(keyOf(e));       // auto-repeat counts: one step per keydown
   if (!e.repeat) referee.fire();
 });
 addEventListener('keyup', e => {
@@ -184,7 +187,7 @@ function autoDrive(sim) {
 }
 
 addEventListener('keydown', e => {
-  if (e.key.toLowerCase() !== 'a' || mode.value !== 'football' || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.code !== 'KeyQ' || mode.value !== 'football' || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target !== document.body && !root.contains(e.target)) return;
   e.preventDefault();
   if (!e.repeat) setAuto(!autoOn);
@@ -250,7 +253,7 @@ const human = createHuman(root);
 const recall = root.querySelector('[data-role="recall"]');
 recall.addEventListener('click', () => { human.recall(); recall.blur(); });    // Space stays the throw
 const cameraLabel = camera.closest('label');
-// touch: the same as Space, held to charge a throw
+// the same as Space, held to charge a throw
 const hand = root.querySelector('[data-role="throw"]');
 const act = down => { hand.classList.toggle('pressed', down); human.key('Space', down, false); };
 hand.addEventListener('pointerdown', e => {
@@ -261,6 +264,10 @@ hand.addEventListener('pointerdown', e => {
 for (const type of ['pointerup', 'lostpointercapture'])
   hand.addEventListener(type, () => { if (hand.classList.contains('pressed')) act(false); });
 hand.addEventListener('pointercancel', () => { hand.classList.remove('pressed'); human.release(); });   // no throw
+// lit while Space is down
+for (const type of ['keydown', 'keyup'])
+  addEventListener(type, e => { if (e.code === 'Space') hand.classList.toggle('pressed', type === 'keydown' && mode.value === 'fetch' && !hand.disabled); });
+addEventListener('blur', () => hand.classList.remove('pressed'));
 addEventListener('keydown', e => {
   if (mode.value !== 'fetch' || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target !== document.body && !root.contains(e.target)) return;

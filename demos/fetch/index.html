@@ -60,9 +60,15 @@ description: "Play with a simulated modular robot in your browser: drive it your
   .fetch-auto[hidden] { display: none; }
   .fetch-cam { position: absolute; top: .5rem; right: 3.2rem; z-index: 1; font: inherit; line-height: 1; padding: .4rem .6rem;
     color: #e6edf3; background: #0008; border: 1px solid #fff4; border-radius: 999px; cursor: pointer; }
+  .fetch-auto, .fetch-cam, .fetch-full { display: inline-flex; align-items: center; justify-content: center; gap: .3em;
+    box-sizing: border-box; height: 2rem; }
+  .fetch-cam[hidden] { display: none; }
+  .fetch-auto kbd, .fetch-cam kbd, .drive-button kbd, .fetch-throw kbd { line-height: 1.3; margin: 0; padding-block: .3em; }
+  .drive-button kbd, .fetch-throw kbd { font-size: max(9px, .7rem); color: #e6edf3; background: #fff2;
+    border: 1px solid #fff6; border-radius: 4px; padding: 0 .25em; box-shadow: none; }
   .fetch-auto kbd, .fetch-cam kbd { font-size: .7em; color: #e6edf3; background: #fff2; border: 1px solid #fff6;
     border-radius: 4px; padding: 0 .25em; box-shadow: none; }
-  @media (pointer: coarse) { .fetch-auto kbd, .fetch-cam kbd { display: none; } }
+  @media (pointer: coarse) { .fetch-auto kbd, .fetch-cam kbd, .drive-button kbd, .fetch-throw kbd { display: none; } }
   .fetch-goal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0;
     pointer-events: none; font-size: clamp(2.5rem, 12vw, 6rem); font-weight: 800; color: #ffd33d; text-shadow: 0 0 12px #000; }
   .fetch-goal.show { animation: goal 2s ease-out; }
@@ -73,7 +79,7 @@ description: "Play with a simulated modular robot in your browser: drive it your
   .drive-hud[hidden] { display: none; }
   .drive-buttons { display: flex; flex-direction: column; gap: .2rem; }
   .drive-button { pointer-events: auto; box-sizing: border-box; width: calc(var(--hud) / 2 - .1rem);
-    height: calc(var(--hud) / 2 - .1rem); padding: 0; display: flex; align-items: center; justify-content: center;
+    height: calc(var(--hud) / 2 - .1rem); padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     font: inherit; font-size: calc(var(--hud) * .24); line-height: 1; color: #e6edf3; background: #0008;
     border: 1px solid #fff4; border-radius: 8px; cursor: pointer; }
   .drive-button:disabled { opacity: .4; cursor: default; }
@@ -90,11 +96,17 @@ description: "Play with a simulated modular robot in your browser: drive it your
   .gauge .key rect { fill: #0008; stroke: #fff6; }
   .gauge .key text { font-size: 13px; }
   .gauge .key.pressed rect { fill: #4493f8; stroke: #fff; }
-  .drive-stick, .fetch-throw { display: none; }
+  .drive-stick { display: none; }
+  .fetch-throw:not([hidden]) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    position: absolute; right: .75rem; bottom: .75rem; width: 64px; height: 64px; padding: 0; font-size: 1.6rem; line-height: 1;
+    color: #fff; background: #0008; border: 1px solid #fff6; border-radius: 50%; cursor: pointer; touch-action: none; }
+  .fetch-throw.pressed { background: #4493f8; border-color: #fff; }
+  .fetch-throw:disabled { opacity: .4; cursor: default; }
+  .fetch-throw[data-pose="throw"] .pose-pick, .fetch-throw[data-pose="pick"] .pose-throw { display: none; }
+  /* boxes cut to the capitals, so that text and keys centre on the icons (ignored where unsupported) */
+  .fetch-auto span, .fetch-auto kbd, .fetch-cam kbd, .drive-button kbd, .fetch-throw kbd { text-box: trim-both cap alphabetic; }
   @media (pointer: coarse) {
-    .fetch-throw:not([hidden]) { display: block; position: absolute; right: .75rem; bottom: .75rem; width: 72px; height: 72px;
-      font-size: 2rem; color: #fff; background: #0008; border: 1px solid #fff6; border-radius: 50%; touch-action: none; }
-    .fetch-throw.pressed { background: #4493f8; border-color: #fff; }
+    .fetch-throw:not([hidden]) { width: 72px; height: 72px; font-size: 2rem; }
     .fetch-prompt kbd { display: none; }
     .fetch-stage { --gauge: clamp(64px, 16vw, 190px); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .drive-stick:not([hidden]) { display: flex; align-items: center; justify-content: center; position: absolute;
@@ -169,18 +181,24 @@ description: "Play with a simulated modular robot in your browser: drive it your
       <span title="Driving time left">⏱ <b data-role="clock">2:00</b></span>
     </div>
     <div class="fetch-ball" data-role="ball-arrow" aria-hidden="true" hidden>⚽</div>
-    <button type="button" class="fetch-auto" data-role="auto" aria-pressed="false" hidden title="Auto player (A)">🤖 Auto <kbd>A</kbd></button>
-    <button type="button" class="fetch-cam" data-role="next-camera" aria-label="Next camera (Tab)" title="Next camera (Tab)">📷 <kbd>Tab</kbd></button>
-    <button type="button" class="fetch-cam" data-role="recall" aria-label="Ball back to the hand (R)" title="Ball back to the hand (R)" hidden>✨ <kbd>R</kbd></button>
+    <button type="button" class="fetch-auto" data-role="auto" aria-pressed="false" hidden title="Auto player (Q)"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 13v1M15 13v1M2 13v3M22 13v3"/></svg><span>Auto</span><kbd>Q</kbd></button>
+    <button type="button" class="fetch-cam" data-role="next-camera" aria-label="Next camera (Tab)" title="Next camera (Tab)"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><kbd>Tab</kbd></button>
+    <button type="button" class="fetch-cam" data-role="recall" aria-label="Ball back to the hand (R)" title="Ball back to the hand (R)" hidden><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg><kbd>R</kbd></button>
     <div class="fetch-goal" data-role="goal" aria-hidden="true">GOAL!</div>
     <div class="fetch-prompt" data-role="prompt" aria-live="polite" hidden><kbd>Space</kbd> take the ball</div>
     <div class="fetch-power" data-role="power" aria-hidden="true" hidden><span></span></div>
-    <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen">⛶</button>
-    <button type="button" class="fetch-throw" data-role="throw" aria-label="Take or throw the ball" hidden>✋</button>
+    <button type="button" class="fetch-full" data-role="full" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"
+      fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+    <button type="button" class="fetch-throw" data-role="throw" aria-label="Take or throw the ball (Space)" title="Take or throw the ball (Space)" data-pose="throw" hidden>
+      <svg class="pose-throw" viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14V6M11 12V3.500M14 12V4M17 14V7M8 16l-3.500-3.500M8 13v3a4.500 5 0 0 0 9 0v-3"/></svg>
+      <svg class="pose-pick" viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(3.600 0) scale(.7) rotate(180 12 12) translate(0 0)"><path d="M8 14V6M11 12V3.500M14 12V4M17 14V7M8 16l-3.500-3.500M8 13v3a4.500 5 0 0 0 9 0v-3"/></g><circle cx="12" cy="20" r="3" fill="currentColor"/></svg>
+      <kbd>Space</kbd></button>
     <div class="drive-stick" data-role="stick" aria-label="Joystick: drag to drive" hidden><span></span></div>
     <div class="drive-hud" data-role="hud" hidden>
       <div class="drive-buttons">
-        <button type="button" class="drive-button" data-role="stop" aria-label="Stop (Space)" title="Stop (Space)">■</button>
+        <button type="button" class="drive-button" data-role="stop" aria-label="Stop (Space)" title="Stop (Space)">
+          <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="1"/></svg>
+          <kbd>Space</kbd></button>
         <button type="button" class="drive-button" data-role="fire" aria-label="Fire (F or Enter)" title="Fire (F or Enter)" disabled>
           <svg viewBox="0 0 24 24" width="1.4em" height="1.4em" aria-hidden="true" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -211,20 +229,20 @@ description: "Play with a simulated modular robot in your browser: drive it your
 
   <section class="fetch-help" data-role="help">
     <h3>Controls</h3>
-    <p data-football>🤖 Auto (top left of the view, <kbd>A</kbd> or gamepad <kbd>X</kbd>) lets the robot play. Any driving or shooting input gives you back control.</p>
+    <p data-football>🤖 Auto (top left of the view, <kbd>Q</kbd> or gamepad <kbd>X</kbd>) lets the robot play. Any driving or shooting input gives you back control.</p>
     <div class="fine">
       <h4>Keyboard and mouse</h4>
       <ul>
-        <li data-football><kbd>↑</kbd> <kbd>↓</kbd> speed up, slow down or reverse, in steps of 10% (hold to repeat)</li>
-        <li data-football><kbd>←</kbd> <kbd>→</kbd> steer, in the same steps. The robot must be moving to turn</li>
+        <li data-football><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> speed up, slow down or reverse, in steps of 10% (hold to repeat)</li>
+        <li data-football><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> steer, in the same steps. The robot must be moving to turn</li>
         <li data-football><kbd>Space</kbd> stop</li>
-        <li data-football><kbd>F</kbd> or <kbd>Enter</kbd> shoot, <kbd>D</kbd> let go of the ball</li>
+        <li data-football><kbd>F</kbd> or <kbd>Enter</kbd> shoot, <kbd>E</kbd> let go of the ball</li>
         <li data-view><kbd>Tab</kbd> or 📷 next camera</li>
         <li data-fetch><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>↑</kbd> <kbd>↓</kbd> walk; <kbd>←</kbd> <kbd>→</kbd> turn</li>
         <li data-fetch>Hold <kbd>Space</kbd> to charge a throw, release to throw; press it to take the ball</li>
         <li data-fetch><kbd>R</kbd> or ✨ ball back to the hand</li>
         <li data-fetch>Drag to look around</li>
-        <li data-football><kbd>A</kbd> auto player on or off</li>
+        <li data-football><kbd>Q</kbd> auto player on or off</li>
         <li data-view>Drag to look around, scroll to zoom (third person)</li>
       </ul>
     </div>
